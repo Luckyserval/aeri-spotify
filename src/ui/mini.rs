@@ -183,6 +183,11 @@ mod shape {
         }
     }
 
+    /// The app minimizes it for the user: the same as asked for.
+    pub fn asked() {
+        ASKED.store(true, Ordering::Relaxed);
+    }
+
     unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM, _: usize, _: usize) -> LRESULT {
         let on_top = super::ON_TOP.load(Ordering::Relaxed);
         match msg {
@@ -270,9 +275,31 @@ pub fn video_active() -> bool {
     VIDEO.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// The pill is this mini player: not when it's the video.
+/// The pill is this mini player: not when it's the video, or the classic one.
 fn pill_now() -> bool {
-    pill_active() && !video_active()
+    pill_active() && !video_active() && !classic_now()
+}
+
+/// The classic mini player's size (points) while it's the one chosen (`ui/classic`): its
+/// parts open, roll up and stretch, and the window goes with them.
+static CLASSIC: std::sync::Mutex<Option<Vec2>> = std::sync::Mutex::new(None);
+
+pub(super) fn set_classic(size: Option<Vec2>) {
+    *CLASSIC.lock().unwrap() = size;
+}
+
+fn classic_size() -> Option<Vec2> {
+    CLASSIC.lock().unwrap().filter(|_| !video_active())
+}
+
+/// This mini player is the classic one: not when it's the video.
+pub fn classic_now() -> bool {
+    classic_size().is_some()
+}
+
+/// Its window has no frame of its own: the pill's and the classic one's.
+fn bare() -> bool {
+    pill_now() || (classic_now() && !cfg!(target_os = "macos"))
 }
 
 static PILL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -340,11 +367,14 @@ fn place_key() -> &'static str {
 }
 
 const VIDEO_KEY: &str = "mini_video_window";
+const CLASSIC_KEY: &str = "mini_classic_window";
 
 /// The mini player's size when first opened.
 fn mini_size() -> Vec2 {
     if video_active() {
         VIDEO_SIZE
+    } else if let Some(size) = classic_size() {
+        size
     } else if pill_active() {
         PILL_WINDOW
     } else {
@@ -355,6 +385,8 @@ fn mini_size() -> Vec2 {
 fn width_limits() -> (f32, f32) {
     if video_active() {
         (VIDEO_MIN.x, VIDEO_MAX.x)
+    } else if let Some(size) = classic_size() {
+        (size.x, size.x)
     } else if pill_active() {
         (PILL_WINDOW.x, PILL_WINDOW.x)
     } else {
@@ -493,6 +525,15 @@ fn lift_for(outer: Rect, grow: f32, area: Rect) -> f32 {
     (outer.max.y + grow - area.max.y).min(outer.min.y - area.min.y).max(0.0)
 }
 
+/// How far up (points) the classic one moves as it grows by `grow` (down, below 0, as it
+/// shrinks): as `lift_for` says, and back by as much of what it has been lifted (`held`).
+fn lift_as_it_grows(window: Option<(Rect, Rect)>, grow: f32, held: f32) -> f32 {
+    match window {
+        Some((outer, area)) if grow > 0.0 => lift_for(outer, grow, area),
+        _ => -held.min((-grow).max(0.0)),
+    }
+}
+
 /// The window's corner is no longer where the app put it: the user moved it.
 fn moved_since(at: Pos2, now: Pos2) -> bool {
     (now - at).length() > 2.0
@@ -615,6 +656,12 @@ pub struct Mini {
     place: Option<Place>,
     /// Picture in picture's.
     video_place: Option<Place>,
+    /// The classic one's.
+    classic_place: Option<Place>,
+    /// The size the classic one's window was last asked for.
+    classic_asked: Option<Vec2>,
+    /// The classic one is being minimized, or is: since when it's been asked for, once it has.
+    minimizing: Option<Option<f64>>,
     /// The full window's, from before it shrank, and whether it was maximized.
     full: Option<(Place, bool)>,
     was_maximized: bool,
@@ -717,6 +764,9 @@ impl Mini {
                 clamp_size(Place { x, y, ..p })
             }),
             video_place: get(VIDEO_KEY).and_then(|v| serde_json::from_str::<Place>(&v).ok()),
+            classic_place: get(CLASSIC_KEY).and_then(|v| serde_json::from_str::<Place>(&v).ok()),
+            classic_asked: None,
+            minimizing: None,
             full: None,
             was_maximized: false,
             switch: None,
@@ -840,7 +890,7 @@ impl Mini {
     /// The strip's height now: with its Up next list while that's open. Every size asked
     /// for the strip goes by it; its saved place keeps the strip's own height.
     fn strip_h(&self) -> f32 {
-        mini_size().y + if self.up_next && !pill_active() && !video_active() { UP_NEXT_H } else { 0.0 }
+        mini_size().y + if self.up_next && !pill_active() && !video_active() && !classic_now() { UP_NEXT_H } else { 0.0 }
     }
 
     /// Show or hide the strip's Up next list, growing or shrinking the window for it. Near
@@ -899,7 +949,7 @@ impl Mini {
         let strip_key = if pill_active() { "mini_pill_window" } else { "mini_window" };
         // The pill's own corner: the room around it in its window isn't part of its place.
         let strip = self.place.map(|p| if pill_active() { Place { y: p.y + (PILL_PAD * p.scale * p.zoom).round(), ..p } } else { p });
-        for (key, place) in [(strip_key, &strip), (VIDEO_KEY, &self.video_place)] {
+        for (key, place) in [(strip_key, &strip), (VIDEO_KEY, &self.video_place), (CLASSIC_KEY, &self.classic_place)] {
             if let Some(p) = place {
                 storage.set_string(key, serde_json::to_string(p).unwrap_or_default());
             }
@@ -960,12 +1010,20 @@ impl Mini {
 
     /// This mini player's last place.
     fn place(&self) -> Option<Place> {
-        if video_active() { self.video_place } else { self.place }
+        if video_active() {
+            self.video_place
+        } else if classic_now() {
+            self.classic_place.map(clamp_size)
+        } else {
+            self.place
+        }
     }
 
     fn set_place(&mut self, p: Place) {
         if video_active() {
             self.video_place = Some(clamp_size(p));
+        } else if classic_now() {
+            self.classic_place = Some(clamp_size(p));
         } else {
             self.place = Some(p);
         }
@@ -1133,7 +1191,7 @@ impl Mini {
             SetWindowLongW, SetWindowPos, ShowWindow,
         };
 
-        let entering = self.on && self.switch.is_none() && self.pinned && self.all_spaces;
+        let entering = self.on && self.switch.is_none() && self.pinned && self.all_spaces && self.minimizing.is_none();
         if !entering && self.full_ex_style.is_none() {
             return;
         }
@@ -1200,6 +1258,81 @@ impl Mini {
         }
     }
 
+    /// Minimize the classic one, which has a button for it.
+    pub(super) fn minimize(&mut self, ctx: &egui::Context) {
+        self.minimizing = Some(None);
+        ctx.request_repaint();
+    }
+
+    /// A pinned mini player on every desktop has no taskbar button to come back by, and
+    /// takes itself back when minimized: it's given its button first, then minimized as if
+    /// by the user, and is as before once it's back.
+    fn drive_minimize(&mut self, ctx: &egui::Context, now: f64, minimized: bool) {
+        let Some(asked) = self.minimizing else { return };
+        match asked {
+            None => {
+                #[cfg(windows)]
+                {
+                    if self.full_ex_style.is_some() {
+                        ctx.request_repaint();
+                        return;
+                    }
+                    shape::asked();
+                }
+                ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
+                self.minimizing = Some(Some(now));
+            }
+            Some(at) if !minimized && now - at > 0.5 => self.minimizing = None,
+            Some(_) => {}
+        }
+        ctx.request_repaint_after(Duration::from_millis(200));
+    }
+
+    /// The monitor's work area, for a window that grows not to go below it.
+    pub(super) fn note_work_area(&mut self, ctx: &egui::Context) {
+        let ppp = ctx.pixels_per_point();
+        self.work_area = (self.screens.work_area)().map(|r| Rect::from_min_max(r.min / ppp, r.max / ppp));
+    }
+
+    /// The classic one's window follows its size: a part opened, rolled up or stretched, or
+    /// another scale. Near the work area's bottom it moves up as far as it needs, and back
+    /// down as it shrinks unless it's been moved meanwhile.
+    fn follow_classic(&mut self, ctx: &egui::Context) {
+        let Some(size) = classic_size().filter(|_| self.showing()) else {
+            self.classic_asked = None;
+            return;
+        };
+        let was = ctx.content_rect().size();
+        if self.classic_asked == Some(size) || (self.classic_asked.is_none() && (was - size).length() < 1.0) {
+            self.classic_asked = Some(size);
+            return;
+        }
+        self.classic_asked = Some(size);
+        let grow = size.y - was.y;
+        let outer = ctx.input(|i| i.viewport().outer_rect);
+        let (held, at) = self.up_next_lift.unwrap_or((0.0, Pos2::ZERO));
+        let held = if outer.is_some_and(|o| !moved_since(at, o.min)) { held } else { 0.0 };
+        // Not while a corner is dragged: the window would run from under the pointer.
+        let free = !ctx.input(|i| i.pointer.any_down());
+        let lift = if free { lift_as_it_grows(outer.zip(self.work_area), grow, held) } else { 0.0 };
+        let to = outer.map(|o| o.min - vec2(0.0, lift));
+        // Up before growing, and down only after shrinking: never below the bottom.
+        let move_to = |ctx: &egui::Context| {
+            if let Some(to) = to.filter(|_| lift != 0.0) {
+                ctx.send_viewport_cmd(ViewportCommand::OuterPosition(to));
+            }
+        };
+        if lift > 0.0 {
+            move_to(ctx);
+        }
+        self.limits(ctx, true);
+        ctx.send_viewport_cmd(ViewportCommand::InnerSize(size));
+        if lift < 0.0 {
+            move_to(ctx);
+        }
+        self.up_next_lift = to.map(|to| (held + lift, to)).filter(|(lift, _)| *lift > 0.0);
+    }
+
     /// Once a frame: drive a switch, note the strip's place, keep the size limits right.
     /// `fullscreen`: the app's own full screen, which winit doesn't know of.
     pub fn tick(&mut self, ctx: &egui::Context, now: f64, fullscreen: bool) {
@@ -1208,7 +1341,7 @@ impl Mini {
         if self.limits_scale.is_some_and(|s| s != ctx.pixels_per_point()) && self.switch.is_none() {
             self.limits(ctx, self.on);
             // Nor through a zoom: the strip is asked for its own size again.
-            if self.on && !video_active() && !pill_active() && let Some(p) = self.place {
+            if self.on && !video_active() && !classic_now() && !pill_active() && let Some(p) = self.place {
                 ctx.send_viewport_cmd(ViewportCommand::InnerSize(vec2(clamp_size(p).w, self.strip_h())));
             }
         }
@@ -1216,6 +1349,10 @@ impl Mini {
             self.restored_max = None;
         }
         let (minimized, maximized) = ctx.input(|i| (i.viewport().minimized == Some(true), i.viewport().maximized == Some(true)));
+        self.drive_minimize(ctx, now, minimized);
+        if !minimized && !maximized {
+            self.follow_classic(ctx);
+        }
         // Win+Up or a drag onto the screen's top edge: the strip has one height.
         if self.showing() && maximized && !minimized {
             ctx.send_viewport_cmd(ViewportCommand::Maximized(false));
@@ -1284,7 +1421,7 @@ impl Mini {
                     self.shown_at = now;
                     // Shown again with the fade-in's first frame; the pill a frame later (the
                     // check above), drawn and clipped by then.
-                    if to_mini && pill_now() {
+                    if to_mini && bare() {
                         ctx.request_repaint();
                     } else if self.cloaked {
                         self.cloaked = false;
@@ -1392,13 +1529,13 @@ impl Mini {
     fn resize(&mut self, ctx: &egui::Context, to_mini: bool) -> Step {
         let now_place = Place::current(ctx);
         let full_frame = frame(ctx);
-        let hide_frame = cfg!(target_os = "macos") || pill_now();
+        let hide_frame = cfg!(target_os = "macos") || bare();
         let frame = if to_mini && hide_frame { Vec2::ZERO } else { full_frame };
         #[cfg(target_os = "macos")]
         if !pill_now() {
             titlebar::set_mini(to_mini);
         }
-        if pill_now() {
+        if bare() {
             ctx.send_viewport_cmd(ViewportCommand::Decorations(!to_mini && !titlebar::custom()));
             // Hidden first: the frame comes back at once, the size a frame or two later; and
             // on the way in, the window has the pill's size before it's clipped to the pill.
@@ -3067,6 +3204,21 @@ fn seek_line(app: &mut App, ui: &mut Ui, r: Rect, track: Option<&crate::model::T
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_classic_player_grows_above_the_taskbar_and_goes_back_down() {
+        let area = Rect::from_min_max(pos2(0.0, 0.0), pos2(1920.0, 1040.0));
+        let at = |y: f32| Some((Rect::from_min_size(pos2(1300.0, y), vec2(550.0, 260.0)), area));
+        // The equalizer opens near the bottom, then closes.
+        assert_eq!(lift_as_it_grows(at(760.0), 232.0, 0.0), 212.0);
+        assert_eq!(lift_as_it_grows(at(548.0), -232.0, 212.0), -212.0);
+        // Only as far as it shrinks, with something else still open.
+        assert_eq!(lift_as_it_grows(at(400.0), -100.0, 212.0), -100.0);
+        // With room below it stays; never above the top.
+        assert_eq!(lift_as_it_grows(at(100.0), 232.0, 0.0), 0.0);
+        assert_eq!(lift_as_it_grows(at(50.0), 2000.0, 0.0), 50.0);
+        assert_eq!(lift_as_it_grows(None, 232.0, 0.0), 0.0);
+    }
 
     #[test]
     fn pill_falls_back_to_romanization_or_original_per_line() {

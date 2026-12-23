@@ -22,6 +22,7 @@ fn main() {
             .set_manifest(MANIFEST)
             .compile()
             .expect("failed to embed Windows icon");
+        classic();
     }
 }
 
@@ -100,3 +101,26 @@ fn locales() {
     out += "]\n";
     std::fs::write(std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join("locales.rs"), out).unwrap();
 }
+
+// The classic mini player's native parts: the C++ that hears what Soloist plays, and GLEW,
+// which projectM (MilkDrop) needs, from vcpkg (glew:x64-windows-static-md).
+#[cfg(windows)]
+fn classic() {
+    println!("cargo:rerun-if-changed=src/classic/native");
+    cc::Build::new().cpp(true).std("c++17").flag_if_supported("/EHsc").file("src/classic/native/windows.cpp").compile("aeri_soloist_audio");
+    for lib in ["mmdevapi", "ole32", "uuid"] {
+        println!("cargo:rustc-link-lib={lib}");
+    }
+    println!("cargo:rerun-if-env-changed=VCPKG_INSTALLATION_ROOT");
+    let arch = if std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() == Ok("aarch64") { "arm64" } else { "x64" };
+    let root = std::env::var("VCPKG_INSTALLATION_ROOT").unwrap_or_else(|_| "C:/vcpkg".into());
+    let lib = std::path::Path::new(&root).join("installed").join(format!("{arch}-windows-static-md")).join("lib");
+    // Its name depends on vcpkg's version.
+    let name = ["glew32s", "libglew32", "glew32"].into_iter().find(|n| lib.join(format!("{n}.lib")).exists());
+    let name = name.unwrap_or_else(|| panic!("no GLEW in {}: run `vcpkg install glew:{arch}-windows-static-md` and set VCPKG_INSTALLATION_ROOT", lib.display()));
+    println!("cargo:rustc-link-search=native={}", lib.display());
+    println!("cargo:rustc-link-lib=static={name}");
+}
+
+#[cfg(not(windows))]
+fn classic() {}

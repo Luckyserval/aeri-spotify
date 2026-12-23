@@ -9,6 +9,7 @@ mod actions;
 mod arrive;
 mod autoscroll;
 mod bar_swipe;
+mod classic;
 mod collections;
 mod colorpick;
 mod comments;
@@ -1090,6 +1091,8 @@ pub struct App {
     video_full: bool,
     /// The mini player: the window shrunk to a strip.
     mini: mini::Mini,
+    /// The classic mini player, and its MilkDrop.
+    classic: classic::Deck,
     /// Every source's lyrics for the current song (by video ID).
     lyrics: Option<(String, LyricsSet)>,
     /// Whether the current song's lyrics were manually chosen or imported by the user.
@@ -1801,6 +1804,7 @@ impl App {
             fullscreen: dev_var("YTM_FAKE_FULLSCREEN").is_some(),
             video_full: false,
             mini: mini::Mini::load(get),
+            classic: classic::Deck::new(classic::Settings::load(get("classic"))),
             lyrics: None,
             lyrics_custom: false,
             manual_lyrics_gen: 0,
@@ -2722,6 +2726,7 @@ impl eframe::App for App {
         if let Some(on) = self.mini.take_request() {
             self.set_mini(ctx, on, now);
         }
+        classic::tick(self, ctx);
         self.mini.tick(ctx, now, self.fullscreen);
         self.mini.snap_after_swipe(ctx, frame, now);
         #[cfg(target_os = "macos")]
@@ -2941,6 +2946,13 @@ impl eframe::App for App {
             titlebar::resize_edges(&ctx);
             shell::toast(self, &ctx);
             self.mini.fade_in(&ctx, now, Color32::BLACK);
+            dev_screenshot(&ctx, now);
+            self.autoscroll.after_frame(&ctx);
+            return;
+        }
+        if layout == mini::Layout::Mini && mini::classic_now() {
+            // What the app has to say goes in its marquee.
+            classic::show_in(self, ui);
             dev_screenshot(&ctx, now);
             self.autoscroll.after_frame(&ctx);
             return;
@@ -3506,6 +3518,7 @@ impl App {
         }
         // In the mini player, the full window's place is the one to reopen at.
         self.mini.save(storage);
+        storage.set_string("classic", self.classic.settings.saved());
         if let Some(w) = self.mini.full_window() {
             storage.set_string("window", w.clone());
             self.good_window = Some(w);

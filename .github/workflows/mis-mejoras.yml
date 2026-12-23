@@ -90,6 +90,7 @@ jobs:
       matrix:
         tarea: [probar, compilar]
     env:
+      CMAKE_GENERATOR: Ninja
       VERSION: ${{ needs.preparar.outputs.version }}
       YTM_VERSION: ${{ matrix.tarea == 'compilar' && needs.preparar.outputs.version || '' }}
     steps:
@@ -99,6 +100,11 @@ jobs:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
         shell: bash
+      - name: GLEW para MilkDrop
+        run: vcpkg install glew:x64-windows-static-md
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+        with:
+          arch: x64
       - if: matrix.tarea == 'probar'
         run: cargo test --locked --no-fail-fast
       - if: matrix.tarea == 'compilar'
@@ -109,7 +115,8 @@ jobs:
         run: |
           New-Item -ItemType Directory dist\portable | Out-Null
           Copy-Item target\release\ytm-rs.exe, installer\portable.txt, README.md, LICENSE dist\portable
-          & "$env:SystemRoot\System32\tar.exe" -a -c -f "dist\aeri-portable-$env:VERSION.zip" -C dist\portable ytm-rs.exe portable.txt README.md LICENSE
+          Copy-Item src\classic\LICENSE-spotifast.txt dist\portable
+          & "$env:SystemRoot\System32\tar.exe" -a -c -f "dist\aeri-portable-$env:VERSION.zip" -C dist\portable ytm-rs.exe portable.txt README.md LICENSE LICENSE-spotifast.txt
           if ($LASTEXITCODE) { exit 1 }
       - if: matrix.tarea == 'compilar'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -144,5 +151,5 @@ jobs:
           git push origin "$SHA:refs/heads/mis-mejoras"
           gh release create "v$VERSION" dist/*.zip \
             --repo "$GITHUB_REPOSITORY" --target "$SHA" --latest --title "Aeri con Spotify $VERSION" \
-            --notes "Aeri [$ORIGINAL](https://github.com/grapedjuice/ytm-rs/releases/tag/$ORIGINAL) con Spotify y Enriquecer. Fork no oficial, para Windows de 64 bits."
+            --notes "Aeri [$ORIGINAL](https://github.com/grapedjuice/ytm-rs/releases/tag/$ORIGINAL) con Spotify, Enriquecer, mini reproductor clásico y MilkDrop. Fork no oficial, para Windows de 64 bits."
           git push origin --delete candidata

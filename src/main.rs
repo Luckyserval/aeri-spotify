@@ -15,6 +15,7 @@ mod renderer;
 mod rtss;
 mod airplay;
 mod chromecast;
+mod classic;
 mod art;
 mod audio;
 mod awake;
@@ -118,6 +119,11 @@ fn main() -> eframe::Result {
     }
     // Sing's worker (a copy of the app, started by Sing): it never returns.
     sing::worker::run_if_asked();
+    // MilkDrop's process (a copy of the app, which draws it).
+    #[cfg(windows)]
+    if let Some(args) = classic::milkdrop::child::Args::parse() {
+        std::process::exit(classic::milkdrop::child::run(args));
+    }
     // The updater's helper, run from its copy in the updates folder.
     if update::apply_main() {
         return Ok(());

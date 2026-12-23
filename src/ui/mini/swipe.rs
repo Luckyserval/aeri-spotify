@@ -143,7 +143,7 @@ impl super::Mini {
     /// Where a swipe can start: the strip, not its Up next list, which scrolls instead
     /// (the whole gesture, its momentum too).
     pub(super) fn swipe_bounds(&self, window: Rect) -> Rect {
-        if self.up_next && !super::pill_now() && !super::video_active() {
+        if (self.up_next || super::classic_now()) && !super::pill_now() && !super::video_active() {
             Rect::from_min_size(window.min, vec2(window.width(), window.height().min(super::SIZE.y)))
         } else {
             window

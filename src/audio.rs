@@ -525,6 +525,7 @@ struct Meter<S> {
     n: u32,
     smooth: f32,
     /// Set up the first time the visualizer is on for this song.
+    feed: Option<crate::classic::Feed>,
     spectrum: Option<spectrum::Spectrum>,
     tail: Option<SeekTail>,
     /// Which channel of its frame the next sample out is.
@@ -542,7 +543,7 @@ impl<S: rodio::Source> Meter<S> {
         let mut m = Self {
             inner, status, norm: Arc::new(AtomicU32::new(1f32.to_bits())), cur_norm: 1.0, norm_alpha: 1.0,
             fade_out, seen_out: 0, ramp: None, bass, bass_alpha, gate: None, aborted: false,
-            pause, pause_step: 0.0, instant_step: 0.0, seen_silenced, acc: 0.0, n: 0, smooth: 0.0, spectrum: None, tail: None, phase: 0,
+            pause, pause_step: 0.0, instant_step: 0.0, seen_silenced, acc: 0.0, n: 0, smooth: 0.0, feed: None, spectrum: None, tail: None, phase: 0,
         };
         m.pause_step = 1.0 / m.samples(PAUSE_FADE_MS) as f32;
         m.instant_step = 1.0 / m.samples(INSTANT_FADE_MS) as f32;
@@ -674,6 +675,11 @@ impl<S: rodio::Source> Iterator for Meter<S> {
         if self.seen_out == 0 && self.status.spectrum_on.load(Ordering::Relaxed) {
             let inner = &self.inner;
             self.spectrum.get_or_insert_with(|| spectrum::Spectrum::new(inner.sample_rate().get(), inner.channels().get())).push(s, &self.status.spectrum);
+        }
+        // Likewise the classic mini player's display and MilkDrop.
+        if self.seen_out == 0 && crate::classic::listening() {
+            let inner = &self.inner;
+            self.feed.get_or_insert_with(|| crate::classic::Feed::new(inner.channels().get())).push(s, self.phase);
         }
         self.acc += s * s;
         self.n += 1;
@@ -1984,6 +1990,8 @@ struct Bridge {
     eq: eq::Eq,
     /// Likewise: the last song's tail rings on into the next, or past a seek.
     reverb: reverb::Reverb,
+    /// The classic equalizer's.
+    preamp: crate::classic::Preamp,
     /// None on a mono device.
     stereo: Option<stereo::Stereo>,
     /// Last, after the volume, so it only acts on what would really clip.
@@ -1998,7 +2006,7 @@ impl Bridge {
         let reverb = reverb::Reverb::new(status.reverb.clone(), rate);
         let stereo = stereo.then(|| stereo::Stereo::new(status.stereo.clone(), rate));
         let limiter = limiter::Limiter::new(status.limit.clone(), rate, channels);
-        Self { inner: Some(source), slot, frame: vec![0.0; channels.max(1) as usize], at: 0, eq, reverb, stereo, limiter }
+        Self { inner: Some(source), slot, frame: vec![0.0; channels.max(1) as usize], at: 0, eq, reverb, preamp: Default::default(), stereo, limiter }
     }
 }
 
@@ -2010,6 +2018,13 @@ impl Iterator for Bridge {
         if channel == 0 {
             for (c, s) in self.frame.iter_mut().enumerate() {
                 *s = self.eq.process(self.inner.as_mut().and_then(Iterator::next).unwrap_or(0.0), c);
+            }
+            let preamp = self.preamp.next();
+            if preamp != 1.0 {
+                self.frame.iter_mut().for_each(|s| *s *= preamp);
+                if preamp > 1.0 {
+                    self.limiter.boost();
+                }
             }
             // The room adds to the music's peaks.
             if self.reverb.process(&mut self.frame) {
@@ -3003,6 +3018,7 @@ fn run(
             volume: (f32::from_bits(status.volume.load(Ordering::Relaxed)) * sleep_vol * 100.0).round().clamp(0.0, 100.0) as u8,
         }));
         let spotify = spotify.is_some();
+        crate::classic::set_spotify(spotify);
         if current != 0 {
             let pos = if spotify { crate::soloist::position(current, seek_done).unwrap_or(position_start) } else { song_pos(&song_ms) };
             status.count_listened(current, pos, &mut listened_at);
@@ -3879,7 +3895,7 @@ mod tests {
         let slot = Arc::new(std::sync::Mutex::new(None));
         let (eq, stereo, limiter) = (eq::Eq::new(status.eq.clone(), 48_000, 2), Some(stereo::Stereo::new(status.stereo.clone(), 48_000)), limiter::Limiter::new(status.limit.clone(), 48_000, 2));
         let reverb = reverb::Reverb::new(status.reverb.clone(), 48_000);
-        let bridge = Bridge { inner: Some(source), slot: slot.clone(), frame: vec![0.0; 2], at: 0, eq, reverb, stereo, limiter };
+        let bridge = Bridge { inner: Some(source), slot: slot.clone(), frame: vec![0.0; 2], at: 0, eq, reverb, preamp: Default::default(), stereo, limiter };
         let (mut eq, mut limiter) = (eq::Eq::new(status.eq.clone(), 48_000, 2), limiter::Limiter::new(status.limit.clone(), 48_000, 2));
         let want = samples.iter().enumerate().map(|(n, s)| limiter.process(eq.process(*s, n % 2), n % 2));
         assert!(bridge.take(samples.len()).map(f32::to_bits).eq(want.map(f32::to_bits)));

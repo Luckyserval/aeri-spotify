@@ -18,7 +18,7 @@ egui = { version = "0.37.0", features = ["monochrome_emoji_fonts"] }
 futures-util = { version = "0.3.34", default-features = false, features = ["std", "sink"] }
 egui_extras = { version = "0.37.0", default-features = false, features = ["image"] }
 env_logger = { version = "0.11.11", default-features = false, features = ["humantime"] }
-image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+image = { version = "0.25.10", default-features = false, features = ["bmp", "jpeg", "png", "webp"] }
 localzone = "0.3.1"
 log = "0.4.34"
 memmap2 = "0.9.11"
@@ -95,6 +95,13 @@ librespot-core = { git = "https://github.com/crmne/librespot", rev = "46053103d7
 iana-time-zone = "0.1"
 librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["native-tls"] }
 
+# The classic mini player's playlist and MilkDrop's captions (classic/): letters shaped
+# (egui's own text already uses it) and drawn a pixel at a time.
+harfrust = "0.12"
+tiny-skia = "0.11"
+# Errors of reading the skin (classic/skin); already here for others.
+thiserror = "2"
+
 # Recognize song (recognize/): Shazam's signature, and its request's IDs.
 realfft = "3.5"
 crc32fast = "1.5.2"
@@ -107,6 +114,12 @@ ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "
 [target.'cfg(windows)'.dependencies]
 # Sing on the GPU through DirectML.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["directml"] }
+# MilkDrop (classic/milkdrop/): projectM, built from source, and the window and OpenGL
+# context its own process draws in; eframe's versions of them.
+projectm-sys = { version = "1.2.2", default-features = false, features = ["static"] }
+winit = "0.30"
+glutin = "0.32"
+glutin-winit = "0.5"
 # Windows Credential Manager, for the Google and Spotify sign-ins.
 keyring = { version = "3.6.3", features = ["windows-native"] }
 windows = { version = "0.62.2", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Diagnostics_Debug", "Win32_System_IO", "Win32_System_JobObjects", "Win32_System_Kernel", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Pipes", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
@@ -167,8 +180,14 @@ egui_system_font_provider = "0.37.0"
 # Paused time: a stalled download's 20 s pass at once in tests.
 tokio = { version = "1.53.2", features = ["test-util"] }
 
+# projectM is C++ built by CMake: always its release build, which links the same runtime.
+[profile.dev.package.projectm-sys]
+opt-level = 0
+
 [build-dependencies]
 winresource = "0.1.31"
+# What Soloist plays, for the display (src/classic/native).
+cc = "1"
 
 # egui's text layout with one change for right-to-left text (#141): see the ytm-rs notes
 # in vendor/epaint/src/text/text_layout.rs. Emoji (😀, ❤️, 1️⃣) are drawn by a color emoji
@@ -196,3 +215,5 @@ winresource = "0.1.31"
 epaint = { path = "vendor/epaint" }
 souvlaki = { path = "vendor/souvlaki" }
 winit = { path = "vendor/winit" }
+# projectM with its own static build on Windows: the fork Spotifast uses.
+projectm-sys = { git = "https://github.com/crmne/projectm-rs", rev = "93852ff7299e5a63ed1315437593fc70915c0863" }

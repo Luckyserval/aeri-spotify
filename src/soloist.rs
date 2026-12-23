@@ -256,6 +256,10 @@ impl Wanted {
 
 /// Has Soloist play `wanted` from now on, or nothing.
 pub fn follow(wanted: Option<Wanted>) {
+    #[cfg(windows)]
+    if let Some(w) = &wanted {
+        crate::classic::loopback::set_playing(w.playing, w.volume);
+    }
     WANTED.send_if_modified(|now| {
         let same = match (&*now, &wanted) {
             (None, None) => true,
@@ -445,6 +449,8 @@ struct Running(Child);
 
 impl Drop for Running {
     fn drop(&mut self) {
+        #[cfg(windows)]
+        crate::classic::loopback::set_child(0);
         let _ = self.0.kill();
         let _ = self.0.wait();
     }
@@ -467,6 +473,8 @@ async fn run(data_dir: &Path) -> Result<()> {
     let child = c.spawn().context("Soloist couldn't be started")?;
     #[cfg(windows)]
     crate::sing::client::end_with_app(&child);
+    #[cfg(windows)]
+    crate::classic::loopback::set_child(child.id());
     let mut child = Running(child);
     let since = Instant::now();
     let port: u16 = loop {

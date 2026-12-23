@@ -4649,6 +4649,21 @@ fn settings_mini(app: &mut App, ui: &mut Ui) {
             toggle(ui, &mut app.auto_mini_on_focus_loss, tr!("settings-auto-mini-player"));
         });
         divider(ui);
+        setting_row(ui, tr!("settings-classic-mini"), Some(tr!("settings-classic-mini-desc")), |ui| {
+            toggle(ui, &mut app.classic.settings.on, tr!("settings-classic-mini"));
+        });
+        divider(ui);
+        #[cfg(windows)]
+        {
+            setting_row(ui, tr!("settings-milkdrop"), Some(tr!("settings-milkdrop-desc")), |ui| {
+                let open = app.classic.milkdrop.window_open();
+                let label = if open { tr!("settings-milkdrop-close") } else { tr!("settings-milkdrop-open") };
+                if pill(ui, label, None, false).clicked() {
+                    app.classic.milkdrop.set_window((!open).then_some(false));
+                }
+            });
+            divider(ui);
+        }
         ui.add_enabled_ui(opengl, |ui| {
             setting_row(ui, tr!("settings-pill-mini-player"), Some(desc), |ui| {
                 let mut on = opengl && mini::pill_saved(&dir);
@@ -5641,7 +5656,7 @@ fn knob_on(accent: Color32) -> Color32 {
 }
 
 /// An equalizer preset's name (`eq::PRESETS`'), in the app's language.
-fn eq_preset_label(name: &'static str) -> &'static str {
+pub(super) fn eq_preset_label(name: &'static str) -> &'static str {
     eq_preset_message(name).unwrap_or(name)
 }
 
