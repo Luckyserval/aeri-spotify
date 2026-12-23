@@ -1,4 +1,5 @@
-#![windows_subsystem = "windows"]
+// Tests keep a console: without one, each command they run would open its own window.
+#![cfg_attr(not(test), windows_subsystem = "windows")]
 
 // First: its tr! is used everywhere after.
 #[macro_use]
