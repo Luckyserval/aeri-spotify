@@ -45,4 +45,4 @@ classic-theme = Tema
 classic-theme-classic = Clásico
 classic-theme-walk = Paseo
 settings-classic-theme = Tema del mini reproductor
-settings-classic-theme-desc = En Paseo, tus mascotas caminan de lado a lado debajo de los botones. Son los GIF de la carpeta «mascotas», en los datos de Aeri.
+settings-classic-theme-desc = En Paseo, tus mascotas caminan de lado a lado junto a los botones. Son los GIF de la carpeta «mascotas», en los datos de Aeri.

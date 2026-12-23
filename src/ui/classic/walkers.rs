@@ -1,5 +1,5 @@
-//! The Walk theme: little animated pictures that walk from side to side under the player's
-//! buttons. They're the listener's own: the GIFs in the data folder's `mascotas`, each
+//! The Walk theme: little animated pictures that walk from side to side along the player's
+//! bottom edge, in front of its buttons. They're the listener's own: the GIFs in the data folder's `mascotas`, each
 //! walking to the right, as they are in it.
 
 use std::path::Path;
@@ -16,12 +16,8 @@ const MOST: usize = 6;
 /// No walk is a file bigger than this, or has more frames.
 const MAX_BYTES: u64 = 4 << 20;
 const MAX_FRAMES: usize = 120;
-/// How tall one is at most, in its own pixels, and how many of those make a skin pixel.
-const TALLEST: f32 = 64.0;
-const PER_SKIN_PIXEL: f32 = 4.0;
-/// The player's rows below its buttons that have nothing in them, and the first of them.
-pub const FREE: u32 = 7;
-pub const FREE_TOP: u32 = 107;
+/// How tall each is, in skin pixels: up to the buttons' lower half.
+const HEIGHT: f32 = 16.0;
 /// Skin pixels a second.
 const SPEED: f64 = 14.0;
 
@@ -62,21 +58,14 @@ impl Walkers {
         !self.all.is_empty()
     }
 
-    /// Skin pixels the player grows by to have them under its buttons.
-    pub fn band(&self) -> u32 {
-        let tall = self.all.iter().map(|w| w.size.y).fold(0.0, f32::max);
-        if self.any() { (tall.ceil() as u32 + 1).saturating_sub(FREE) } else { 0 }
-    }
-
     pub fn forget(&mut self) {
         self.all.iter_mut().for_each(|w| w.texture = None);
     }
 
-    /// Draw them in `strip`, walking on `ground`, the left end of the line under their feet.
-    pub fn show(&mut self, ui: &Ui, strip: Rect, ground: Pos2, unit: f32, time: f64) {
+    /// Draw them walking on `ground`, the left end of the line under their feet.
+    pub fn show(&mut self, ui: &Ui, ground: Pos2, unit: f32, time: f64) {
         let ctx = ui.ctx().clone();
         let pixel = 1.0 / ctx.pixels_per_point();
-        let painter = ui.painter().with_clip_rect(strip.intersect(ui.clip_rect()));
         let several = self.all.len() as f64;
         for (i, walker) in self.all.iter_mut().enumerate() {
             let room = f64::from(layout::WINDOW_WIDTH as f32 - 4.0 - walker.size.x).max(0.0);
@@ -89,7 +78,7 @@ impl Walkers {
             let (from, to) = (frame as f32 / frames as f32, (frame + 1) as f32 / frames as f32);
             let (from, to) = if left { (to, from) } else { (from, to) };
             let uv = Rect::from_min_max(pos2(from, 0.0), pos2(to, 1.0));
-            painter.image(walker.texture(&ctx, i), rect, uv, Color32::WHITE);
+            ui.painter().image(walker.texture(&ctx, i), rect, uv, Color32::WHITE);
         }
         ctx.request_repaint_after(Duration::from_millis(33));
     }
@@ -145,17 +134,16 @@ fn walker(frames: Vec<RgbaImage>, ends: Vec<f64>) -> anyhow::Result<Walker> {
     // Pixel art is often saved at twice its size.
     let doubled = frames.iter().all(|f| f.width() % 2 == 0 && f.height() % 2 == 0 && f.enumerate_pixels().all(|(x, y, p)| p == f.get_pixel(x & !1, y & !1)));
     let ([l, t, r, b], by) = if doubled { ([l / 2, t / 2, r / 2, b / 2], 2) } else { ([l, t, r, b], 1) };
-    // An even size, with the feet still at the bottom: at the usual scale, a screen pixel is
-    // then exactly four of its own.
-    let (w, h) = ((r - l + 1).next_multiple_of(2), (b - t + 1).next_multiple_of(2));
+    // With nothing at its sides, or it would blend with the frames beside it.
+    let (w, h) = (r - l + 3, b - t + 1);
     let mut sheet = RgbaImage::new(w * frames.len() as u32, h);
     for (i, frame) in frames.iter().enumerate() {
         let small = if doubled { imageops::resize(frame, frame.width() / by, frame.height() / by, imageops::FilterType::Nearest) } else { frame.clone() };
         let drawn = imageops::crop_imm(&small, l, t, r - l + 1, b - t + 1).to_image();
-        imageops::replace(&mut sheet, &drawn, i64::from(w) * i as i64, i64::from(h - drawn.height()));
+        imageops::replace(&mut sheet, &drawn, i64::from(w) * i as i64 + 1, 0);
     }
     let sheet = ColorImage::from_rgba_unmultiplied([sheet.width() as usize, sheet.height() as usize], &sheet);
-    let size = vec2(w as f32, h as f32) * (TALLEST / h as f32).min(1.0) / PER_SKIN_PIXEL;
+    let size = vec2(w as f32 / h as f32, 1.0) * HEIGHT;
     Ok(Walker { sheet, texture: None, ends, size })
 }
 
@@ -184,10 +172,9 @@ mod tests {
             frame.put_pixel(x, y, image::Rgba([1, 2, 3, 255]));
         }
         let w = walker(vec![frame.clone(), frame], vec![0.1, 0.2]).unwrap();
-        assert_eq!(w.sheet.size, [8, 6]);
-        assert_eq!(w.size, vec2(1.0, 1.5));
-        // It fits in what the player has free already.
-        assert_eq!(Walkers { looked: true, all: vec![w] }.band(), 0);
+        // 4 by 6, with a clear column at each side of both frames.
+        assert_eq!(w.sheet.size, [12, 6]);
+        assert_eq!(w.size, vec2(HEIGHT, HEIGHT));
         assert!(walker(vec![RgbaImage::new(4, 4)], vec![0.1]).is_err());
     }
 
@@ -206,11 +193,9 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(walkers.all.len(), 1);
         assert_eq!(walkers.all[0].ends.len(), 2);
-        // 41 rows are 42, and a skin pixel of air above them.
-        assert_eq!(walkers.band(), 11 + 1 - FREE);
+        assert_eq!(walkers.all[0].size.y, HEIGHT);
         let mut none = Walkers::default();
         none.load(&dir);
         assert!(!none.any());
-        assert_eq!(none.band(), 0);
     }
 }

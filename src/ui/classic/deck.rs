@@ -61,9 +61,6 @@ pub struct Settings {
     /// The mini player is the classic one, not the strip or the pill.
     pub on: bool,
     pub theme: Theme,
-    /// Skin pixels the theme adds under the buttons, for now.
-    #[serde(skip)]
-    pub band: u32,
     /// Screen pixels per skin pixel; unset, about double size.
     pub scale: Option<u8>,
     pub shaded: bool,
@@ -87,7 +84,6 @@ impl Default for Settings {
         Self {
             on: true,
             theme: Theme::Classic,
-            band: 0,
             scale: None,
             shaded: false,
             eq_open: false,

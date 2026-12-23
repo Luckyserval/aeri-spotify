@@ -47,4 +47,4 @@ classic-theme = Theme
 classic-theme-classic = Classic
 classic-theme-walk = Walk
 settings-classic-theme = Mini player theme
-settings-classic-theme-desc = In Walk, your pets walk from side to side under the buttons. They are the GIFs in the “mascotas” folder of Aeri's data.
+settings-classic-theme-desc = In Walk, your pets walk from side to side along the buttons. They are the GIFs in the “mascotas” folder of Aeri's data.
