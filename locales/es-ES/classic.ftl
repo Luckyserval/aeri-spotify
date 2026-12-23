@@ -40,3 +40,4 @@ settings-milkdrop = MilkDrop
 settings-milkdrop-desc = Imágenes que se mueven con la música, en su propia ventana. La primera vez descarga sus efectos (unos 26 MB).
 settings-milkdrop-open = Abrir
 settings-milkdrop-close = Cerrar
+discord-listen-on-spotify = Escuchar en Spotify

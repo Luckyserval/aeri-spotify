@@ -1911,6 +1911,26 @@ pub(super) fn tempo_parts(speed: f32, transpose: i32, reverb: u8) -> impl Iterat
     ].into_iter().flatten()
 }
 
+/// The player bar's MilkDrop button, lit while its window is open. Opens or closes it.
+#[cfg(windows)]
+fn milkdrop_button(app: &mut App, ui: &mut Ui, r: Rect, size: f32, accent: Color32, dot_floor: f32) {
+    let open = app.classic.milkdrop.window_open();
+    let resp = named(ui.interact(r, ui.scope_id().with("milkdrop"), Sense::click()), "MilkDrop").on_hover_text("MilkDrop").on_hover_cursor(egui::CursorIcon::PointingHand);
+    let h = theme::anim_bool(ui.ctx(), resp.id.with("h"), resp.hovered(), 0.15);
+    if h > 0.0 {
+        ui.painter().circle_filled(r.center(), r.height() / 2.0, theme::glass(0.10 * h));
+    }
+    widgets::focus_ring(ui, &resp, r, r.height() / 2.0);
+    let color = if open { theme::text() } else { theme::lerp_color(theme::text_dim(), theme::text(), h) };
+    super::vector::lucide(ui, super::vector::AUDIO_WAVEFORM, r.center(), size, color);
+    if open {
+        ui.painter().circle_filled(pos2(r.center().x, (r.bottom() + 2.0).min(dot_floor)), 2.0, accent);
+    }
+    if resp.clicked() {
+        app.classic.milkdrop.set_window((!open).then_some(false));
+    }
+}
+
 /// The player bar's speed button: an icon, lit (with the dot under it) when the speed,
 /// pitch or reverb isn't normal, and its tooltip says what's set. The dot is a short bar
 /// while the song plays with a sound of its own. Opens sliders for them.
@@ -2959,6 +2979,21 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     }
     if mresp.clicked() {
         super::mini::toggle_mute(app, ui);
+    }
+    // MilkDrop's window, right of repeat: as far from it as repeat is from next, or closer
+    // where the song, the time or the volume's icon comes first.
+    #[cfg(windows)]
+    if ends {
+        let repeat = transport_button(center, outer, 18.0, spread);
+        let end = if song_middle {
+            art_x - art_side / 2.0
+        } else {
+            vi.left() - time_g.as_ref().filter(|_| show_time).map_or(0.0, |g| g.size().x + 4.0)
+        };
+        let step = enrich_step(tight, spread).min(end - 6.0 - repeat.right());
+        if step >= repeat.width() {
+            milkdrop_button(app, ui, repeat.translate(vec2(step, 0.0)), 18.0 * spread[1], accent, dot_floor);
+        }
     }
     if let Some(g) = time_g.filter(|_| show_time) {
         let gap = if compact_vol { 4.0 } else { 10.0 };

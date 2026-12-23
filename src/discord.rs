@@ -20,6 +20,9 @@ const CLIENT_ID: &str = "1521756469433991299";
 /// That application's name, unless the listener gives another.
 pub const APP_NAME: &str = "Youtube Music";
 
+/// What it is instead for a song of Spotify's, unless the listener gives another.
+const SPOTIFY: &str = "Spotify";
+
 /// The app's icon, from its website: the example song's artwork in Settings' preview.
 pub const ICON: &str = "https://aerimusic.app/icon-192.png";
 
@@ -133,9 +136,10 @@ impl Page {
         }
     }
 
-    fn button(self) -> &'static str {
+    fn button(self, spotify: bool) -> &'static str {
         match self {
             Self::None => "",
+            Self::Song if spotify => crate::tr!("discord-listen-on-spotify"),
             Self::Song => crate::tr!("discord-listen-on-youtube"),
             Self::Artist => crate::tr!("discord-view-artist"),
             Self::Album => crate::tr!("discord-view-album"),
@@ -206,9 +210,22 @@ pub struct Presence {
     pub jam: Option<String>,
 }
 
+/// The page of a song, artist or album of Spotify's (`spotify:track:…`).
+fn spotify_url(id: &str) -> Option<String> {
+    let (kind, id) = id.strip_prefix("spotify:")?.split_once(':')?;
+    Some(format!("https://open.spotify.com/{kind}/{id}"))
+}
+
 impl Presence {
+    fn spotify(&self) -> bool {
+        crate::spotify::is(&self.video_id)
+    }
+
     fn url(&self, page: Page) -> Option<String> {
         match page {
+            Page::Song if self.spotify() => spotify_url(&self.video_id),
+            Page::Artist if self.spotify() => spotify_url(self.artist_id.as_ref()?),
+            Page::Album if self.spotify() => spotify_url(self.album_id.as_ref()?),
             Page::None => None,
             Page::Song => Some(format!("https://music.youtube.com/watch?v={}", self.video_id)),
             Page::Artist => self.artist_id.as_ref().map(|id| format!("https://music.youtube.com/channel/{id}")),
@@ -262,7 +279,7 @@ pub struct Card {
 
 impl Card {
     pub fn new(p: &Presence, prefs: &Prefs) -> Self {
-        let name = Some(prefs.app_name.trim()).filter(|n| !n.is_empty()).map(str::to_owned);
+        let name = Some(prefs.app_name.trim()).filter(|n| !n.is_empty()).or(p.spotify().then_some(SPOTIFY)).map(str::to_owned);
         if prefs.hide_details {
             return Self { name, status: Status::Name, ..Default::default() };
         }
@@ -302,7 +319,7 @@ impl Card {
         let mut buttons: Vec<(&'static str, String)> = Vec::new();
         for page in prefs.buttons.into_iter().filter(|_| prefs.show_buttons) {
             if let Some(url) = p.url(page).filter(|u| buttons.iter().all(|(_, b)| b != u)) {
-                buttons.push((page.button(), url));
+                buttons.push((page.button(p.spotify()), url));
             }
         }
         Self {
@@ -515,6 +532,26 @@ mod tests {
         }
     }
 
+    #[test]
+    fn a_song_of_spotifys_says_so_and_links_there() {
+        let p = Presence {
+            video_id: "spotify:track:777zXDJpBufzttU4AJ2dGO".into(),
+            artist_id: Some("spotify:artist:a1".into()),
+            album_id: Some("spotify:album:b1".into()),
+            ..song()
+        };
+        let prefs = Prefs { buttons: [Page::Song, Page::Album], links: [true, true], ..Default::default() };
+        let card = Card::new(&p, &prefs);
+        assert_eq!(card.name(), "Spotify");
+        assert_eq!(card.lines[1].as_ref().unwrap().url.as_deref(), Some("https://open.spotify.com/artist/a1"));
+        assert_eq!(card.buttons[0], (crate::tr!("discord-listen-on-spotify"), "https://open.spotify.com/track/777zXDJpBufzttU4AJ2dGO".into()));
+        assert_eq!(card.buttons[1].1, "https://open.spotify.com/album/b1");
+        assert_eq!(Card::new(&p, &Prefs { hide_details: true, ..prefs.clone() }).name(), "Spotify");
+        // The listener's own name still wins, and YouTube's songs keep theirs.
+        assert_eq!(Card::new(&p, &Prefs { app_name: "Radio".into(), ..prefs.clone() }).name(), "Radio");
+        assert_eq!(Card::new(&song(), &prefs).name(), APP_NAME);
+    }
+
     const SONG_URL: &str = "https://music.youtube.com/watch?v=v1";
     const ARTIST_URL: &str = "https://music.youtube.com/channel/UC1";
 
@@ -643,7 +680,7 @@ mod tests {
         let a = serde_json::to_value(activity(&Card::new(&song(), &Prefs::default()))).unwrap();
         assert_eq!(a["buttons"], serde_json::json!([{ "label": "Listen on YouTube Music", "url": SONG_URL }]));
         for page in Page::ALL {
-            assert!(page.button().chars().count() <= 32, "{page:?}");
+            assert!([false, true].iter().all(|s| page.button(*s).chars().count() <= 32), "{page:?}");
         }
         // Switched off, none are sent: Discord turns down an empty list.
         let c = Card::new(&song(), &Prefs { show_buttons: false, ..Prefs::default() });

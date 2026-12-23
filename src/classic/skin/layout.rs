@@ -81,6 +81,8 @@ areas! {
     EJECT = (136, 89, 22, 16);
     SHUFFLE = (164, 89, 47, 15);
     REPEAT = (210, 89, 28, 15);
+    /// Between repeat and the logo, where Winamp has nothing.
+    MILKDROP = (239, 89, 13, 15);
     ABOUT = (253, 91, 13, 15);
 }
 

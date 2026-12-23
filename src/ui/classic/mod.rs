@@ -1573,6 +1573,37 @@ fn shuffle_repeat(app: &mut Deck, view: &mut View) {
         // Winamp's repeat is on or off; on means the whole list.
         app.actions.push(Action::SetRepeat(!repeat));
     }
+    #[cfg(windows)]
+    milkdrop_button(app, view);
+}
+
+/// MilkDrop's panel, opened and closed right of repeat. No skin has such a button: it's
+/// repeat's, narrower, with a wave where the letters are, in their colour.
+#[cfg(windows)]
+fn milkdrop_button(app: &mut Deck, view: &mut View) {
+    let area = layout::MILKDROP;
+    let response = view.interact(area, "milkdrop-toggle", Sense::click()).on_hover_text("MilkDrop");
+    let face = match (app.settings.milkdrop_open, response.is_pointer_button_down_on()) {
+        (true, false) => sprites::REPEAT_ON,
+        (true, true) => sprites::REPEAT_ON_PRESSED,
+        (false, false) => sprites::REPEAT_OFF,
+        (false, true) => sprites::REPEAT_OFF_PRESSED,
+    };
+    // Its two ends, without the letters between them.
+    let left = Area::new(area.x, area.y, 6, area.height);
+    let right = Area::new(area.x + 6, area.y, area.width - 6, area.height);
+    view.sprite_clipped(face, area.x, area.y, left);
+    view.sprite_clipped(face, area.x + area.width - face.width, area.y, right);
+    let sheet = view.skin.sheet(face.sheet);
+    let light = |c: &[u8; 4]| c[..3].iter().map(|v| u16::from(*v)).sum::<u16>();
+    let ink = (face.x + 7..face.x + 20).filter_map(|x| sheet.pixel(x, face.y + 7)).max_by_key(light).unwrap_or([255; 4]);
+    let ink = Color32::from_rgb(ink[0], ink[1], ink[2]);
+    for (x, top, tall) in [(2, 6, 3), (4, 4, 7), (6, 6, 3), (8, 3, 9), (10, 6, 3)] {
+        view.fill(area.x + x, area.y + top, 1, tall, ink);
+    }
+    if response.clicked() {
+        app.settings.milkdrop_open ^= true;
+    }
 }
 
 #[cfg(test)]

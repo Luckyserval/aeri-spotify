@@ -42,3 +42,4 @@ settings-milkdrop = MilkDrop
 settings-milkdrop-desc = Pictures that move with the music, in a window of their own. The first time, it downloads its presets (about 26 MB).
 settings-milkdrop-open = Open
 settings-milkdrop-close = Close
+discord-listen-on-spotify = Listen on Spotify
