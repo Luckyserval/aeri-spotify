@@ -93,6 +93,11 @@ impl App {
     pub(super) fn switch_offline_playlists(&mut self) {
         self.offline_playlist = None;
         self.offline_play_pending = None;
+        // YouTube Music's stay as they are while Spotify is shown.
+        if crate::spotify_web::active() {
+            self.offline_playlist_scope = None;
+            return;
+        }
         let scope = self.backend.playlist_cache_scope();
         let login = scope.as_ref().map_or("", |(login, _)| login.as_str());
         if self.offline_playlists.login != login {

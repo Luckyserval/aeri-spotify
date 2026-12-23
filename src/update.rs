@@ -60,9 +60,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sha2::{Digest, Sha256};
 
-const ALL_RELEASES: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases";
-const BY_TAG: &str = "https://api.github.com/repos/grapedjuice/ytm-rs/releases/tags/v";
-pub const RELEASES: &str = "https://github.com/grapedjuice/ytm-rs/releases";
+const ALL_RELEASES: &str = "https://api.github.com/repos/Luckyserval/aeri-spotify/releases";
+const BY_TAG: &str = "https://api.github.com/repos/Luckyserval/aeri-spotify/releases/tags/v";
+pub const RELEASES: &str = "https://github.com/Luckyserval/aeri-spotify/releases";
 
 /// The first argument of the staged helper (see [`apply_main`]).
 const APPLY_FLAG: &str = "--apply-update";
@@ -1130,7 +1130,7 @@ fn rate_limit_wait(status: reqwest::StatusCode, headers: &reqwest::header::Heade
     Some(Duration::from_secs(wait.clamp(60, 3600)))
 }
 
-fn client() -> anyhow::Result<reqwest::Client> {
+pub(crate) fn client() -> anyhow::Result<reqwest::Client> {
     Ok(crate::proxy::apply(reqwest::Client::builder()).user_agent(concat!("Aeri/", env!("CARGO_PKG_VERSION"))).connect_timeout(std::time::Duration::from_secs(10)).read_timeout(std::time::Duration::from_secs(30)).build()?)
 }
 

@@ -2570,20 +2570,27 @@ fn card_body(app: &mut App, ui: &mut Ui, cr: Rect, now: f64) {
 
     card_seek(app, ui, Rect::from_min_max(pos2(l, top + 146.0), pos2(rt, top + 146.0)), track.as_ref());
 
-    // Shuffle, previous, play, next, repeat.
+    // Enrich, shuffle, previous, play, next, repeat.
     let cy = top + 192.0;
     let cx = cr.center().x;
-    let spos = pos2(cx - 104.0, cy);
+    let epos = pos2(cx - 128.0, cy);
+    if button(ui, epos, icon::SPARKLES, 16.0, crate::tr!("ui-enrich"), app.smart_shuffle) {
+        app.toggle_enrich();
+    }
+    if app.smart_shuffle {
+        ui.painter().circle_filled(epos + vec2(0.0, 15.0), 2.0, app.accent_color());
+    }
+    let spos = pos2(cx - 91.0, cy);
     if button(ui, spos, icon::SHUFFLE, 16.0, crate::tr!("ui-shuffle"), app.queue.shuffled()) {
         app.toggle_shuffle();
     }
     if app.queue.shuffled() {
         ui.painter().circle_filled(spos + vec2(0.0, 15.0), 2.0, app.accent_color());
     }
-    if button(ui, pos2(cx - 54.0, cy), icon::SKIP_BACK, 20.0, crate::tr!("ui-previous"), false) && enabled {
+    if button(ui, pos2(cx - 50.0, cy), icon::SKIP_BACK, 20.0, crate::tr!("ui-previous"), false) && enabled {
         app.prev();
     }
-    if button(ui, pos2(cx + 54.0, cy), icon::SKIP_FORWARD, 20.0, crate::tr!("ui-next"), false) && enabled {
+    if button(ui, pos2(cx + 50.0, cy), icon::SKIP_FORWARD, 20.0, crate::tr!("ui-next"), false) && enabled {
         app.next();
     }
     use super::Repeat;
@@ -2592,7 +2599,7 @@ fn card_body(app: &mut App, ui: &mut Ui, cr: Rect, now: f64) {
         Repeat::All => (icon::REPEAT, true),
         Repeat::One => (icon::REPEAT_1, true),
     };
-    let rpos = pos2(cx + 104.0, cy);
+    let rpos = pos2(cx + 91.0, cy);
     if button(ui, rpos, rep_icon, 16.0, crate::tr!("ui-repeat"), rep_on) {
         app.queue.repeat = app.queue.repeat.next();
     }
@@ -2709,7 +2716,7 @@ struct PickerTitle {
 
 fn picker_id(card: &crate::model::Card) -> Option<&str> {
     match &card.target {
-        crate::model::Target::Playlist(id) if id.starts_with("PL") => Some(id),
+        crate::model::Target::Playlist(id) if crate::spotify_web::editable(id) => Some(id),
         _ => None,
     }
 }

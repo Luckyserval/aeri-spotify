@@ -194,6 +194,11 @@ impl Api {
         self.account.read().unwrap().clone()
     }
 
+    /// What's answered from here on is for something else: another service is shown.
+    pub fn next_epoch(&self) {
+        self.epoch.fetch_add(1, Relaxed);
+    }
+
     /// Which sign-in and channel requests go as: changes with each sign-in, sign-out
     /// and channel switch, so an answer asked for before one can be told apart.
     pub fn epoch(&self) -> u64 {

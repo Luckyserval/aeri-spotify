@@ -230,7 +230,7 @@ impl App {
         pinned_first(&self.pinned, cards, 0..cards.len())
             .into_iter()
             .map(|i| &cards[i])
-            .filter(|c| matches!(&c.target, Target::Playlist(id) if id.starts_with("PL")))
+            .filter(|c| matches!(&c.target, Target::Playlist(id) if crate::spotify_web::editable(id)))
             .filter(|c| query.trim().is_empty() || super::find::has_words(&c.title, query))
             .cloned()
             .collect()
@@ -778,7 +778,7 @@ const MADE_FOR: std::time::Duration = std::time::Duration::from_secs(120);
 pub(super) fn keep_made(listed: &mut Vec<Card>, made: &mut Vec<(Card, std::time::Instant)>) {
     let has = |cards: &[Card], card: &Card| cards.iter().any(|c| c.target == card.target);
     made.retain(|(card, at)| at.elapsed() < MADE_FOR && !has(listed, card));
-    let at = listed.iter().position(|c| matches!(&c.target, Target::Playlist(id) if id.starts_with("PL"))).unwrap_or(listed.len());
+    let at = listed.iter().position(|c| matches!(&c.target, Target::Playlist(id) if crate::spotify_web::editable(id))).unwrap_or(listed.len());
     for (card, _) in made.iter() {
         listed.insert(at, card.clone());
     }

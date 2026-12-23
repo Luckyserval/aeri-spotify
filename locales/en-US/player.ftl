@@ -85,6 +85,7 @@ player-play-item = Play { $title }
 player-pause-item = Pause { $title }
 player-next-song = Next song
 player-previous-song = Previous song
+player-recommended = Recommended
 player-added-by = Added by { $name }
 player-play-next = Play next
 player-start-radio = Start radio

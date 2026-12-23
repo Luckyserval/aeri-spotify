@@ -1223,8 +1223,11 @@ fn cover_player(app: &mut App, ui: &mut Ui, track: &crate::model::Track, art: Re
     // A glyph's disc, `px` across: what `cover_glyph` answers on.
     let disc = |px: f32| px + 22.0;
     // Spread no wider than a disc's chord at the row.
-    let gap = (66.0 * s).min(half_w(row_y, disc(20.0 * s) / 2.0 + 4.0) / 2.0);
-    let row = Rect::from_center_size(pos2(c.x, row_y), vec2(gap * 4.0, 0.0)).expand(disc(36.0 * s) / 2.0 + 4.0);
+    let reach = half_w(row_y, disc(20.0 * s) / 2.0 + 4.0);
+    // Enrich, left of shuffle, where the buttons keep clear of each other with it.
+    let enrich = reach / 3.0 >= disc(26.0 * s);
+    let gap = (66.0 * s).min(reach / if enrich { 3.0 } else { 2.0 });
+    let row = Rect::from_center_size(pos2(c.x, row_y), vec2(gap * if enrich { 6.0 } else { 4.0 }, 0.0)).expand(disc(36.0 * s) / 2.0 + 4.0);
     let vol_id = ui.scope_id().with("np-cover-volume");
 
     // Up while the pointer moves over the cover, and while it's on a control, dragging the
@@ -1313,6 +1316,9 @@ fn cover_player(app: &mut App, ui: &mut Ui, track: &crate::model::Track, art: Re
     }
 
     let at = |k: f32| pos2(c.x + gap * k, row_y);
+    if enrich && cover_glyph(ui, at(-3.0), icon::SPARKLES, 20.0 * s, "enrich", crate::tr!("ui-enrich"), app.smart_shuffle).clicked() {
+        app.toggle_enrich();
+    }
     if cover_glyph(ui, at(-2.0), icon::SHUFFLE, 20.0 * s, "shuffle", crate::tr!("ui-shuffle"), app.queue.shuffled()).clicked() {
         app.toggle_shuffle();
     }

@@ -88,6 +88,13 @@ getrandom = "0.3.4"
 # AirPlay 2's requests and answers are binary plists (airplay/ap2.rs).
 plist = "1.10.4"
 
+# Prototype: songs played from Spotify itself (spotify.rs). Spotifast's fork of librespot's
+# development branch, at the revision Spotifast plays with.
+librespot-core = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["native-tls"] }
+# The time zone Spotify's home greets by (librespot-core's own dependencies have it too).
+iana-time-zone = "0.1"
+librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "46053103d75932e3fa66250d794d4dd827e67c93", default-features = false, features = ["native-tls"] }
+
 # Recognize song (recognize/): Shazam's signature, and its request's IDs.
 realfft = "3.5"
 crc32fast = "1.5.2"

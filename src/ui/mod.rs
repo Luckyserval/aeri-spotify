@@ -57,6 +57,7 @@ pub use titlebar::set_view as set_titlebar_view;
 mod transfer;
 mod recognize;
 mod hook_preview;
+mod soloist;
 mod song_sound;
 mod undo;
 mod vector;
@@ -348,6 +349,8 @@ pub enum Action {
     /// Keep a playlist downloaded (its songs, and those that join it), or stop.
     KeepDownloaded(String, bool),
     NewPlaylist(Vec<Track>),
+    /// The switch beside the logo: Spotify's home, library and search, or YouTube Music's.
+    ShowSpotify(bool),
     EditPlaylist,
     /// Save one of your playlist's sort orders to it: (playlist id, what to send).
     SortPlaylist(String, serde_json::Value),
@@ -757,6 +760,10 @@ pub struct App {
     channels_asked: Option<f64>,
     /// The channel being switched to, named for the toast once it's done.
     switching_to: Option<String>,
+    /// The YouTube | Spotify switch was put on Spotify, which is still connecting.
+    spotify_connecting: bool,
+    /// Setting up Spotify's own player.
+    soloist: soloist::Setup,
     /// Last launch's playlists, shown in the sidebar until the library arrives.
     sidebar_cache: Option<Vec<Card>>,
     /// Playlists kept at the top of the sidebar and Library › Playlists, last pinned first.
@@ -1546,6 +1553,8 @@ impl App {
             channels: None,
             channels_asked: None,
             switching_to: None,
+            spotify_connecting: false,
+            soloist: Default::default(),
             sidebar_cache: None,
             pinned: get("pinned_playlists").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
             hidden: get("hidden_playlists").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
@@ -3422,7 +3431,10 @@ impl App {
             avatar: self.account_avatar.clone(),
             playlists: self.library.as_ref().map(|l| l.playlists.clone()).or_else(|| self.sidebar_cache.clone()).unwrap_or_default(),
         });
-        storage.set_string("account_cache", cache.and_then(|c| serde_json::to_string(&c).ok()).unwrap_or_default());
+        // Not Spotify's: the next launch starts on YouTube Music.
+        if !crate::spotify_web::active() {
+            storage.set_string("account_cache", cache.and_then(|c| serde_json::to_string(&c).ok()).unwrap_or_default());
+        }
         storage.set_string("normalize", self.normalize.key().to_owned());
         storage.set_string("log_volume", b(self.log_volume));
         storage.set_string("volume_step", self.volume_step.to_string());

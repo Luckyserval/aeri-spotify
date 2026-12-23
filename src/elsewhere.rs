@@ -380,6 +380,11 @@ fn song(name: &str, artists: Vec<String>, duration: Option<u32>, uri: Option<Str
 /// What `item` is on YouTube Music: the song or album when one surely is, else a search
 /// for it. `None` when the link can't be read or names no song.
 pub async fn find(api: &Api, item: &Item, me: bool) -> Result<Option<LinkTo>> {
+    // A Spotify song plays from Spotify, not as its match on YouTube Music.
+    if let Item::SpotifyTrack(id) = item {
+        let page = get(&client()?, &format!("https://open.spotify.com/embed/track/{id}")).await?.1;
+        return Ok(Some(LinkTo::Song(crate::spotify::track(id, &spotify_entity(&page)?)?)));
+    }
     let found = match read(&client()?, item).await {
         Ok(found) => found,
         // Offline: said as for any other link.

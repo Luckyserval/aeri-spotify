@@ -636,6 +636,36 @@ fn logo_name(ui: &mut Ui, logo: &crate::preset::TopBarLook, accent: Color32) -> 
     }
 }
 
+/// The YouTube | Spotify switch: a mark for each, the one shown lit.
+fn service_switch(app: &mut App, ui: &mut Ui) {
+    let spotify = crate::spotify_web::active() || app.spotify_connecting;
+    let (rect, _) = ui.allocate_exact_size(vec2(60.0, 30.0), Sense::hover());
+    ui.painter().rect_filled(rect, 15.0, theme::glass(0.08));
+    let at = theme::anim_bool(ui.ctx(), ui.scope_id().with("service"), spotify, 0.18);
+    let knob = Rect::from_center_size(pos2(lerp(rect.left() + 15.0..=rect.right() - 15.0, at), rect.center().y), vec2(28.0, 26.0));
+    ui.painter().rect_filled(knob, 13.0, theme::glass(0.16));
+    for (on, name) in [(false, "YouTube Music"), (true, "Spotify")] {
+        let half = Rect::from_min_size(rect.min + vec2(if on { 30.0 } else { 0.0 }, 0.0), vec2(30.0, 30.0));
+        let resp = named(ui.interact(half, ui.scope_id().with(name), Sense::click()), name).on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand);
+        let mark = Rect::from_center_size(half.center(), Vec2::splat(17.0));
+        ui.scope(|ui| {
+            ui.multiply_opacity(if on == spotify || resp.hovered() { 1.0 } else { 0.45 });
+            if on {
+                super::transfer::badge(ui, mark);
+            } else {
+                let c = mark.center();
+                ui.painter().circle_filled(c, 8.5, Color32::from_rgb(255, 0, 51));
+                ui.painter().circle_stroke(c, 5.4, egui::Stroke::new(1.0, Color32::WHITE));
+                widgets::play_triangle(ui, c, 2.8, Color32::WHITE);
+            }
+        });
+        widgets::focus_ring(ui, &resp, half, 15.0);
+        if resp.clicked() && on != spotify {
+            app.actions.push(Action::ShowSpotify(on));
+        }
+    }
+}
+
 /// One layout for both states, so collapsing animates: the panel narrows while icons
 /// and covers keep their column (24 pt from the left) and the labels fade and clip.
 pub fn sidebar(app: &mut App, ui: &mut Ui) {
@@ -696,6 +726,11 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
         let resp = if clickable { resp.on_hover_cursor(egui::CursorIcon::PointingHand) } else { resp };
         if resp.clicked() {
             app.actions.push(Action::Go(Page::Home));
+        }
+        // Folded away on the rail, where there's no room for it.
+        if a > 0.0 {
+            ui.add_space(10.0);
+            service_switch(app, ui);
         }
     }
     ui.allocate_space(vec2(row_w, head.min_rect().height()));
@@ -886,7 +921,7 @@ pub fn sidebar(app: &mut App, ui: &mut Ui) {
                 if !ui.is_rect_visible(rect) {
                     continue;
                 }
-                let takes = matches!(&c.target, Target::Playlist(id) if id.starts_with("PL") || id == "LM");
+                let takes = matches!(&c.target, Target::Playlist(id) if crate::spotify_web::editable(id) || id == "LM");
                 let over = if takes { row_drag::target(ui, &mut app.row_drag, rect) } else { None };
                 if let (Some(row_drag::Over::Dropped(t)), Target::Playlist(id)) = (&over, &c.target) {
                     dropped = Some((id.clone(), t.clone()));
@@ -2391,7 +2426,7 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     let shift = chrome.transport_shift + chrome.transport_shift_frac * full.width();
     // With the song in the middle, the transport's middle, on the left: closer to the edge by
     // as much as shuffle and repeat took, once they've folded away.
-    let left_transport_x = |fold: usize| row.left() + 130.0 + shift - (transport_half(false, 0, spread) - transport_half(false, fold, spread));
+    let left_transport_x = |fold: usize| row.left() + 130.0 + if fold < 4 { enrich_step(false, spread) } else { 0.0 } + shift - (transport_half(false, 0, spread) - transport_half(false, fold, spread));
     // Where the song goes with its text `song_text` wide: (art's middle, text's left, room for
     // it with the song in the middle, where its buttons end).
     let place = |song_text: f32, fold: usize| {
@@ -2449,6 +2484,10 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     // song keeps it, alone once the heart and menu have folded away too.
     let show_dislike = disliked || show_dislike && fold < 5 && (song_middle || mid - half - 32.0 - 116.0 - song_x >= MIN_TITLE_W);
     let song_tail = least_tail(fold, show_dislike);
+    // Enrich, left of shuffle, wherever the title keeps its least width besides it.
+    let enrich_w = enrich_step(tight, spread);
+    let show_enrich = fold < 4 && (song_middle || mid - half - enrich_w >= row.left() && (track.is_none() || mid - half - enrich_w - 32.0 - song_tail - song_x >= MIN_TITLE_W));
+    let enrich_w = if show_enrich { enrich_w } else { 0.0 };
 
     // Left: now playing
     if let Some(t) = &track {
@@ -2457,8 +2496,8 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
         // Under the song, sized once the title and its buttons have been placed.
         let block_slot = chrome.track_block.map(|_| ui.painter().add(egui::Shape::Noop));
         let x = song_x;
-        // With the song on the left, its buttons end before the shuffle button.
-        let room = if song_middle { middle_room } else { mid - half - 18.0 - 14.0 - song_tail - x };
+        // With the song on the left, its buttons end before the enrich or shuffle button.
+        let room = if song_middle { middle_room } else { mid - half - enrich_w - 18.0 - 14.0 - song_tail - x };
         let w = title_w(room);
         // Only where the title keeps its least width besides it.
         let pill_w = if w > pill_w + MIN_TITLE_W { pill_w } else { 0.0 };
@@ -2726,6 +2765,9 @@ pub fn player_bar(app: &mut App, ui: &mut Ui, now: f64) {
     };
     let (outer, inner) = transport_dx(tight);
     let ends = fold < 4;
+    if show_enrich && ctl(ui, inner - 2.0 * outer, icon::SPARKLES, crate::tr!("ui-enrich"), app.smart_shuffle, 18.0) {
+        app.toggle_enrich();
+    }
     if ends && ctl(ui, -outer, icon::SHUFFLE, crate::tr!("ui-shuffle"), app.queue.shuffled(), 18.0) {
         app.toggle_shuffle();
     }
@@ -3013,6 +3055,12 @@ fn transport_dx(tight: bool) -> (f32, f32) {
     if tight { (108.0, 56.0) } else { (124.0, 64.0) }
 }
 
+/// The room the enrich button takes left of shuffle, as far from it as shuffle is from previous.
+fn enrich_step(tight: bool, look: [f32; 2]) -> f32 {
+    let (outer, inner) = transport_dx(tight);
+    (outer - inner) * look[0]
+}
+
 /// Half the player bar's transport as it's drawn: to repeat's far edge, or with shuffle
 /// and repeat folded away (`fold` 4 on), to next's.
 fn transport_half(tight: bool, fold: usize, look: [f32; 2]) -> f32 {
@@ -3285,7 +3333,7 @@ pub fn queue_list(app: &mut App, ui: &mut Ui, salt: &str) {
             // A jam's songs say who added them, and Smart shuffle's say so.
             let added = match entry.jam.as_ref().and_then(|j| j.by.as_deref()) {
                 Some(name) => Some(crate::tr!("player-added-by", name = name)),
-                None => queue_state.is_mixed(&t.id).then(|| crate::tr!("settings-smart-shuffle").to_owned()),
+                None => queue_state.is_mixed(&t.id).then(|| crate::tr!("player-recommended").to_owned()),
             };
             let remove = own_row(entry).map(widgets::PlaylistRemove::Queued);
             let o = widgets::RowOpts { current, added, remove, queue_remove, dur_w, selected: picking.then(|| queue_state.sel.rows.contains(&i)), hidden: app.hidden_tracks.contains(&t.id), ..rows.opts(liked, t, None, false) };

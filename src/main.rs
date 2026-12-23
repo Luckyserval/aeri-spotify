@@ -1,4 +1,4 @@
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![windows_subsystem = "windows"]
 
 // First: its tr! is used everywhere after.
 #[macro_use]
@@ -66,8 +66,11 @@ mod recognize;
 mod remote;
 mod shader;
 mod sing;
+mod soloist;
 mod sources;
 mod sponsorblock;
+mod spotify;
+mod spotify_web;
 mod stream;
 mod theme;
 mod themes_site;
@@ -450,7 +453,7 @@ fn log_file_path() -> Option<std::path::PathBuf> {
     if let Some(path) = std::env::var_os("YTM_LOG").filter(|p| !p.is_empty()) {
         return Some(path.into());
     }
-    if cfg!(debug_assertions) {
+    if cfg!(debug_assertions) && own_data().is_none() {
         return None;
     }
     Some(data_dir().join("aeri.log"))
@@ -661,9 +664,18 @@ fn settle_window_system() {
     let _ = WAYLAND.set((wayland, wayland && !x11));
 }
 
+/// A `datos` folder beside the exe is where this copy keeps everything, apart
+/// from an installed one's.
+fn own_data() -> Option<std::path::PathBuf> {
+    Some(std::env::current_exe().ok()?.parent()?.join("datos")).filter(|d| d.is_dir())
+}
+
 pub fn data_dir() -> std::path::PathBuf {
     if let Some(d) = std::env::var_os("YTM_DATA_DIR") {
         return d.into();
+    }
+    if let Some(dir) = own_data() {
+        return dir;
     }
     if let Some(dir) = update::portable_dir() {
         return dir.join("data");

@@ -400,6 +400,10 @@ impl App {
         if played {
             super::jam::requeue(self, queued);
         }
+        // Enriched, a playlist plays shuffled with its recommendations.
+        if played && self.smart_shuffle && !self.jam.guest() && !self.queue.shuffled() && matches!(&self.queue_source, Some(crate::model::Target::Playlist(_))) {
+            self.queue.toggle_shuffle();
+        }
         if hidden {
             self.toast(if played { crate::tr!("status-explicit-skipped") } else { crate::tr!("status-no-clean-tracks") });
         }
@@ -486,7 +490,30 @@ impl App {
         }
         let Some(t) = self.current().cloned() else { return };
         self.smart_seed = Some(t.id.clone());
-        self.backend.request(Req::Radio { song_of: self.song_of(&t), seed: t.id, smart: true, mix: None, ask: 0 });
+        // A Spotify playlist is mixed with its own radio, not the song's.
+        let mix = match &self.queue_source {
+            Some(crate::model::Target::Playlist(id)) if crate::spotify_web::ours(id) && crate::spotify::is(&t.id) => Some(id.clone()),
+            _ => None,
+        };
+        self.backend.request(Req::Radio { song_of: self.song_of(&t), seed: t.id, smart: true, mix, ask: 0 });
+    }
+
+    /// The Enrich button: Smart shuffle on, with shuffle, or off, shuffle staying on.
+    pub(super) fn toggle_enrich(&mut self) {
+        if self.jam.guest() {
+            return self.toast(crate::tr!("jam-host-only-shuffle"));
+        }
+        self.smart_shuffle = !self.smart_shuffle;
+        if !self.smart_shuffle {
+            self.smart_seed = None;
+            self.queue.drop_mixed();
+            self.top_up();
+            self.prefetch_next();
+        } else if self.queue.shuffled() {
+            self.smart_mix();
+        } else {
+            self.toggle_shuffle();
+        }
     }
 
     /// The queue was replaced (`played`): its song starts.
@@ -1681,6 +1708,11 @@ impl App {
         // An order of the host's own, which By listener would undo.
         self.jam.order = super::jam::Order::Added;
         let unplayed_only = self.shuffle_unplayed_albums && matches!(&self.queue_source, Some(crate::model::Target::Album(_)));
+        // Enrich ends with shuffle.
+        if self.queue.shuffled() {
+            self.smart_shuffle = false;
+            self.smart_seed = None;
+        }
         self.queue.toggle_shuffle_with_history(unplayed_only);
         self.smart_mix();
         // Waiting at the end for a playlist's next page, with songs after this one now.

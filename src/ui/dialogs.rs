@@ -160,6 +160,9 @@ impl App {
         if self.move_downloads.moving() {
             return;
         }
+        if self.dialog.is_none() {
+            self.soloist_setup(ctx);
+        }
         // Done added to playlists that had some of the songs: their questions, one by one,
         // once nothing else is open.
         if self.dialog.is_none() && !self.mini.busy() {

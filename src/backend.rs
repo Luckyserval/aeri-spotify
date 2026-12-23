@@ -199,6 +199,12 @@ pub enum Req {
     /// Pin a Listen again item to the Speed dial (`pin`), or unpin it.
     SpeedDial { target: Target, pin: bool },
     Subscribe { channel_id: String, on: bool },
+    /// Connect to Spotify, signing in in the browser if need be, to show it.
+    Spotify,
+    /// Hand Spotify's player this key of the listener's, and start it.
+    SoloistKey(String),
+    /// Start Spotify's player again.
+    Soloist,
     SetCookie(String),
     Logout,
     /// Whether YouTube Music can be reached now, asked while a page says it can't (#366).
@@ -266,6 +272,7 @@ impl Req {
             Req::SpeedDial { pin: true, .. } => crate::tr!("widget-pin-speed-dial"),
             Req::SpeedDial { pin: false, .. } => crate::tr!("widget-unpin-speed-dial"),
             Req::Subscribe { .. } => crate::tr!("ui-subscribe"),
+            Req::Spotify | Req::SoloistKey(_) | Req::Soloist => "Spotify",
             Req::SetCookie(_) => crate::tr!("nav-sign-in"),
             Req::Logout => crate::tr!("settings-sign-out"),
             Req::Reachable => crate::tr!("settings-network"),
@@ -753,6 +760,8 @@ pub enum Resp {
     /// The song `song`'s music video (`None`: it has none, or none was sure).
     MusicVideo { song: String, video: Option<ytm::MusicVideo> },
     LoggedIn(bool),
+    /// Connected to Spotify, or why not.
+    Spotify(Result<(), String>),
     /// A past search left the account's history; the list already shows it gone.
     SearchForgotten,
     /// A Speed dial pin taken (true) or removed (false).
@@ -1728,6 +1737,10 @@ impl Backend {
 
     /// `from`'s radio, or the list's `mix`, without `from`, which plays already.
     async fn radio(&self, from: &str, mix: Option<&str>, me: bool) -> anyhow::Result<Vec<Track>> {
+        // YouTube has no radio of a Spotify song.
+        if crate::spotify::is(from) {
+            return Ok(Vec::new());
+        }
         let api = &self.api;
         // Signed in, the account's own radio, as music.youtube.com plays it: it
         // follows what the account listens to, so it isn't the same list each time.
@@ -1745,6 +1758,225 @@ impl Backend {
             tracks.retain(|t| t.id != from);
         }
         Ok(tracks)
+    }
+
+    /// What's asked of Spotify (see `spotify_web`): a page or a list of its own, or the
+    /// home, library and search while the switch is on it.
+    fn is_spotify(req: &Req) -> bool {
+        use crate::spotify_web::{active, list, ours, target};
+        match req {
+            Req::Spotify => true,
+            Req::Home(..) | Req::HomeMore(..) | Req::MoreQuickPicks(_) | Req::Explore(_) | Req::Mood(_) | Req::Search(_) | Req::SearchSignedOut(_) | Req::SearchIn { .. } | Req::SearchMore { .. }
+            | Req::Suggest { .. } | Req::ForgetSearch(_) | Req::Library | Req::History | Req::Uploads | Req::Account | Req::Channels | Req::ServerQueue | Req::CreatePlaylist { .. } => active(),
+            Req::Album { id, .. } | Req::Artist(id) | Req::ArtistReleases { id, .. } | Req::Playlist { id, .. } | Req::EditPlaylist { id, .. } | Req::SortPlaylist { id, .. } | Req::ExportPlaylist { id, .. }
+            | Req::Suggestions { playlist_id: id, .. } | Req::DeletePlaylist(id) | Req::Collaboration(id) => list(id),
+            Req::Like { video_id: id, .. } | Req::SongRating { video_id: id, .. } | Req::Dislike { video_id: id, .. } | Req::RemoveRating { video_id: id, .. } | Req::UnlikeBoth { song: id, .. }
+            | Req::Comments { video_id: id } | Req::Related { video_id: id, .. } | Req::SongAlbum(id) | Req::PlaylistsWith(id) | Req::Subscribe { channel_id: id, .. } | Req::Radio { seed: id, .. } => ours(id),
+            Req::MusicVideo(t) | Req::Canvas(t) | Req::Credits(t) => ours(&t.id),
+            Req::LikeMany { video_ids, .. } => video_ids.iter().any(|id| ours(id)),
+            Req::AddToPlaylist { playlist_id, tracks, .. } => ours(playlist_id) || tracks.iter().any(|t| ours(&t.id)),
+            Req::RemoveFromPlaylist { playlist_id, .. } | Req::MoveInPlaylist { playlist_id, .. } => ours(playlist_id),
+            Req::PlayCollection { target: t } | Req::SaveToLibrary { target: t, .. } | Req::SpeedDial { target: t, .. } => target(t),
+            Req::DownloadMany { target: t, tracks, .. } => t.as_ref().is_some_and(target) || tracks.iter().flatten().any(|t| ours(&t.id)),
+            _ => false,
+        }
+    }
+
+    async fn spotify(&self, req: Req) -> anyhow::Result<Option<Resp>> {
+        use crate::spotify_web::ours;
+        let what = req.name();
+        let sp = match crate::spotify_web::Client::new(&self.data_dir, self.http(), self.api.locale().hl).await {
+            Ok(sp) => sp,
+            Err(e) if matches!(req, Req::Spotify) => return Ok(Some(Resp::Spotify(Err(format!("{e:#}"))))),
+            Err(e) => return Err(e),
+        };
+        let failed = |e: &anyhow::Error| {
+            log::warn!("spotify: {what}: {e:#}");
+            crate::tr!("backend-error", operation = what, error = e.to_string())
+        };
+        Ok(Some(match req {
+            Req::Spotify => {
+                // Its player too, so what that still needs is asked for now.
+                let dir = self.data_dir.clone();
+                tokio::spawn(async move { crate::soloist::ready(&dir).await });
+                Resp::Spotify(Ok(()))
+            }
+            Req::Home(facet, videos) => Resp::Home(sp.home(facet.as_deref(), videos).await?),
+            Req::Explore(_) => Resp::Explore(sp.explore().await?),
+            Req::Mood(uri) => Resp::Mood(sp.mood(&uri).await?),
+            Req::Search(query) | Req::SearchSignedOut(query) => Resp::Search(sp.search(&query).await?),
+            Req::SearchIn { query, scope } => Resp::SearchIn(sp.search_in(&query, scope).await?),
+            Req::SearchMore { query, scope, section, token } => {
+                let (tracks, continuation) = sp.search_more(&query, token.parse()?).await?;
+                Resp::SearchMore { query, scope, section, token, tracks, continuation }
+            }
+            Req::Suggest { query, round } => {
+                let (terms, hits) = sp.suggest(&query).await?;
+                Resp::Suggest { query, round, terms, hits }
+            }
+            Req::Library => Resp::Library(sp.library().await?),
+            Req::History => Resp::History(sp.history().await?),
+            Req::Uploads => Resp::Uploads(Vec::new()),
+            Req::Account => {
+                let (name, photo) = sp.account().await?;
+                Resp::Account { name, photo }
+            }
+            Req::Album { id, load } => Resp::Collection { load, c: sp.album(&id).await?, more: false },
+            Req::Playlist { id, load, stream: false } => Resp::Collection { load, c: sp.whole_playlist(&id).await?, more: false },
+            Req::Playlist { id, load, stream: true } => {
+                let (c, mut read, total) = sp.playlist(&id).await?;
+                let mut resp = Resp::Collection { load, c, more: read < total };
+                while read < total {
+                    let _ = self.tx.send(resp);
+                    self.wake();
+                    // Failing here, the page keeps what came.
+                    let page = sp.rows(&id, read).await?;
+                    read += page.read;
+                    resp = Resp::CollectionMore { id: id.clone(), load, more: page.read > 0 && read < total, tracks: page.tracks, set_ids: page.uids, failed: false };
+                    if page.read == 0 {
+                        break;
+                    }
+                }
+                resp
+            }
+            Req::Artist(id) => Resp::Artist(sp.artist(&id).await?),
+            Req::ArtistReleases { id, asked, shelf, source } => {
+                let page = sp.releases(&source).await.inspect_err(|e| log::warn!("spotify: releases of {id}: {e:#}")).ok();
+                Resp::ArtistReleases { id, asked, shelf, page }
+            }
+            Req::SongAlbum(video_id) => match sp.tracks(std::slice::from_ref(&video_id)).await?.pop().and_then(|t| t.album) {
+                Some(album) => Resp::SongAlbum { video_id, album },
+                None => return Ok(None),
+            },
+            Req::Radio { seed, mix, smart, ask, .. } => {
+                // The playlist's own radio, or the song's when Spotify makes none of it.
+                let mut tracks = Vec::new();
+                if let Some(mix) = mix.as_deref().filter(|m| ours(m)) {
+                    tracks = sp.radio(mix).await.unwrap_or_else(|e| {
+                        log::info!("spotify: no radio of {mix}: {e:#}");
+                        Vec::new()
+                    });
+                }
+                if tracks.is_empty() {
+                    tracks = sp.radio(&seed).await?;
+                }
+                log::info!("spotify: radio of {}: {} songs", mix.as_deref().unwrap_or(&seed), tracks.len());
+                Resp::Radio { tracks, seed, smart, ask }
+            }
+            Req::PlayCollection { target } => {
+                let (title, tracks) = sp.tracks_of(&target).await?;
+                Resp::PlayQueue { target, title, tracks }
+            }
+            Req::SongRating { video_id, round } => {
+                let saved = sp.saved(&[&video_id]).await.ok().and_then(|s| s.first().copied());
+                Resp::SongRating { video_id, round, rating: saved.map(|s| if s { ytm::SongRating::Like } else { ytm::SongRating::Indifferent }) }
+            }
+            Req::Like { video_id, like } => match sp.save(std::slice::from_ref(&video_id), like).await {
+                Ok(()) => Resp::Liked { video_id, like, other: None },
+                // Shown as done already: told apart, so it comes back as it was.
+                Err(e) => {
+                    failed(&e);
+                    Resp::LikedMany { video_ids: Vec::new(), failed: vec![video_id], like, others: Vec::new() }
+                }
+            },
+            Req::RemoveRating { video_id, was_disliked } => {
+                let ok = sp.save(std::slice::from_ref(&video_id), false).await.inspect_err(|e| drop(failed(e))).is_ok();
+                Resp::RatingRemoved { video_id, was_disliked, ok }
+            }
+            Req::UnlikeBoth { song, .. } => match sp.save(std::slice::from_ref(&song), false).await {
+                Ok(()) => Resp::Liked { video_id: song, like: false, other: None },
+                Err(e) => {
+                    failed(&e);
+                    Resp::LikedMany { video_ids: Vec::new(), failed: vec![song], like: false, others: Vec::new() }
+                }
+            },
+            // Spotify's library takes them in batches. YouTube's among them aren't its.
+            Req::LikeMany { video_ids, like, .. } => {
+                let (songs, mut refused): (Vec<String>, Vec<String>) = video_ids.into_iter().partition(|id| ours(id));
+                let mut done = Vec::new();
+                for some in songs.chunks(50) {
+                    match sp.save(some, like).await {
+                        Ok(()) => done.extend_from_slice(some),
+                        Err(e) => {
+                            failed(&e);
+                            refused.extend_from_slice(some);
+                        }
+                    }
+                }
+                Resp::LikedMany { video_ids: done, failed: refused, like, others: Vec::new() }
+            }
+            Req::Dislike { video_id, skip_generation } => Resp::Disliked { video_id, skip_generation, ok: false },
+            Req::Subscribe { channel_id, on } => {
+                let ok = sp.save(std::slice::from_ref(&channel_id), on).await.inspect_err(|e| drop(failed(e))).is_ok();
+                Resp::Subscribed { channel_id, on, ok }
+            }
+            Req::CreatePlaylist { title, video_ids } => {
+                let id = sp.create(&title, &video_ids).await?;
+                Resp::PlaylistCreated { id, title, songs: video_ids.len() }
+            }
+            Req::EditPlaylist { id, title, description, .. } => {
+                sp.rename(&id, &title, &description).await?;
+                Resp::PlaylistChanged { id, change: PlaylistChange::Updated }
+            }
+            Req::DeletePlaylist(id) => match sp.follow(&id, false).await {
+                Ok(()) => Resp::PlaylistChanged { id, change: PlaylistChange::Deleted },
+                Err(e) => {
+                    failed(&e);
+                    Resp::DeleteFailed { error: crate::tr!("backend-delete-playlist-failed", error = e.to_string()) }
+                }
+            },
+            Req::AddToPlaylist { playlist_id, tracks, duplicates, done } => {
+                let video_ids: Vec<String> = tracks.iter().map(|t| t.id.clone()).collect();
+                let added = match ours(&playlist_id) {
+                    true => sp.add(&playlist_id, &video_ids, duplicates).await,
+                    false => Err(anyhow::anyhow!("a Spotify song can't go in a YouTube Music playlist")),
+                };
+                match added {
+                    Ok(true) => Resp::AddedToPlaylist { id: playlist_id, video_ids, error: None, done },
+                    Ok(false) => Resp::AlreadyInPlaylist { id: playlist_id, tracks, done },
+                    Err(e) => Resp::AddedToPlaylist { id: playlist_id, video_ids, error: Some(failed(&e)), done },
+                }
+            }
+            Req::PlaylistsWith(video_id) => Resp::PlaylistsWith { video_id, ids: None },
+            Req::RemoveFromPlaylist { playlist_id, items } => match sp.remove(&playlist_id, &items).await {
+                Ok(()) => Resp::PlaylistChanged { id: playlist_id, change: PlaylistChange::Removed },
+                Err(e) => {
+                    failed(&e);
+                    let video_ids = items.into_iter().map(|(v, _)| v).collect();
+                    Resp::RemoveFailed { id: playlist_id, video_ids, error: crate::tr!("backend-remove-failed", error = e.to_string()) }
+                }
+            },
+            Req::MoveInPlaylist { playlist_id, move_id, set_id, before } => {
+                // One at a time, in the order they were made: each is relative to the others.
+                let _turn = PLAYLIST_MOVES.lock().await;
+                let ok = sp.move_row(&playlist_id, &set_id, before.as_deref()).await.inspect_err(|e| drop(failed(e))).is_ok();
+                Resp::PlaylistMoved { id: playlist_id, move_id, ok }
+            }
+            Req::SaveToLibrary { target, save } => {
+                let (id, changed) = match &target {
+                    Target::Song(t) => (ytm::LIBRARY_SONGS.to_owned(), sp.save(std::slice::from_ref(&t.id), save).await),
+                    Target::Album(id) | Target::Artist(id) => (id.clone(), sp.save(std::slice::from_ref(id), save).await),
+                    Target::Playlist(id) => (id.clone(), sp.follow(id, save).await),
+                };
+                match (save, changed) {
+                    (true, changed) => {
+                        changed?;
+                        Resp::PlaylistChanged { id, change: PlaylistChange::SavedToLibrary }
+                    }
+                    (false, changed) => Resp::RemovedFromLibrary { target, result: changed.map(|()| id).map_err(|e| failed(&e)) },
+                }
+            }
+            Req::Comments { video_id } => Resp::CommentsPage { token: format!("video:{video_id}"), page: Some(serde_json::json!({ "commentsOff": true })) },
+            Req::Related { generation, epoch, .. } => Resp::Related { generation, epoch, shelves: Some(Vec::new()) },
+            Req::Suggestions { playlist_id: id, generation, epoch, .. } => Resp::Suggestions { id, generation, epoch, batch: None },
+            Req::Credits(t) => Resp::Credits { video_id: t.id, credits: None },
+            Req::MusicVideo(t) => Resp::MusicVideo { video: None, song: t.id },
+            Req::Canvas(t) => Resp::Canvas { video_id: t.id, clip: None },
+            Req::DownloadMany { .. } | Req::ExportPlaylist { .. } => anyhow::bail!("Spotify songs can't be downloaded"),
+            Req::SortPlaylist { .. } | Req::Collaboration(_) | Req::SpeedDial { .. } => anyhow::bail!("this isn't available for Spotify yet"),
+            // The rest has nothing of Spotify's to it.
+            _ => return Ok(None),
+        }))
     }
 
     /// The name of what's asked to play, and its songs.
@@ -1805,7 +2037,23 @@ impl Backend {
         let me = self.is_logged_in();
         let (what, quiet) = (req.name(), req.quiet());
         let res: anyhow::Result<Option<Resp>> = async {
+            if Self::is_spotify(&req) {
+                return self.spotify(req).await;
+            }
             Ok(Some(match req {
+                // Spotify's, answered above.
+                Req::Spotify => return Ok(None),
+                Req::SoloistKey(key) => {
+                    crate::soloist::stop().await;
+                    let dir = self.data_dir.clone();
+                    tokio::task::spawn_blocking(move || crate::soloist::set_key(&dir, &key)).await??;
+                    crate::soloist::start(&self.data_dir).await;
+                    return Ok(None);
+                }
+                Req::Soloist => {
+                    crate::soloist::start(&self.data_dir).await;
+                    return Ok(None);
+                }
                 Req::Home(params, videos) => Resp::Home(ytm::home(api, params.as_deref(), me, videos).await?),
                 Req::HomeMore(token, videos) => Resp::HomeMore(ytm::home_more(api, &token, me, videos).await?),
                 Req::MoreQuickPicks(seed) => {
@@ -2601,6 +2849,10 @@ impl Backend {
     /// stream, its start and the position's part fetched already (`stream::warm_at`), and
     /// nothing past them unless it plays.
     async fn prefetch(&self, video_id: String, song_of: Option<Track>, ask: Option<crate::sources::Song>, restored: Option<std::time::Duration>) -> anyhow::Result<()> {
+        // Nothing of a Spotify song is fetched ahead, nor its sign-in asked for before a play.
+        if crate::spotify::is(&video_id) {
+            return Ok(());
+        }
         // For the play it was asked during: a skip in the meantime makes it moot, and so
         // does a later prefetch (the queue changed: another song is next now).
         static LATEST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -3123,7 +3375,7 @@ impl Backend {
         let shared2 = shared.clone();
         // Refused before it started: it opens again, from the next source in line.
         let reopen = (self.clone(), listed.to_owned(), report);
-        let report = (report && self.is_logged_in() && reports_plays()).then(|| (self.clone(), video_id.to_owned()));
+        let report = (report && !shared2.is_spotify() && self.is_logged_in() && reports_plays()).then(|| (self.clone(), video_id.to_owned()));
         let open = move || -> anyhow::Result<crate::audio::TrackDecoder> {
             let mut d = stream::decoder(shared.clone(), seek)?;
             if seek {
@@ -3204,7 +3456,8 @@ impl Backend {
             self.audio.status.wanted_gen.load(Ordering::Relaxed) == after
                 && self.audio.status.staged_gen.load(Ordering::Acquire) == generation
         };
-        if !still_staged() {
+        // Spotify's own player starts its songs when they come.
+        if !still_staged() || crate::spotify::is(listed) {
             return Ok(());
         }
         let mut song = self.song_version(listed, song_of, PREFETCH_SONG_WAIT).await;
@@ -3500,6 +3753,9 @@ impl Backend {
     /// The saved download, the song at one of the user's own sources, the copy kept on
     /// disk, or a stream URL to download from (`places`).
     async fn find_stream(&self, video_id: &str, ask: Option<Ask>, cancel: ytdlp::Cancel<'_>) -> anyhow::Result<Found> {
+        if crate::spotify::is(video_id) {
+            return Ok(Found::Saved(Shared::spotify(crate::spotify::open(video_id, &self.data_dir).await?)));
+        }
         // (A source whose file of it stopped, or wasn't it, lately is passed over in `open_from_sources`.)
         let ask = ask.filter(|_| crate::sources::enabled());
         for place in places(ask.is_some(), self.audio_cache.load(Ordering::Relaxed) > 0) {
@@ -3731,6 +3987,7 @@ impl Backend {
     /// `stopped`: whether it's wanted no more. Only a wait for one of the user's sources
     /// ends for that, with `Stopped`; past it, the download goes through.
     async fn download(&self, t: &Track, for_video: Option<String>, behind_player: bool, folder: Option<crate::downloads::ListFolder>, stopped: ytdlp::Cancel<'_>) -> anyhow::Result<(PathBuf, bool)> {
+        anyhow::ensure!(!crate::spotify::is(&t.id), "Spotify songs can't be downloaded");
         // One save of a song at a time: one on its way already, this waits and takes its file.
         let _saving = loop {
             if self.batch.lock().unwrap().saving.insert(t.id.clone()) {
@@ -4672,7 +4929,18 @@ impl Backend {
         Ok(resp)
     }
 
+    /// Show Spotify's home, library and search from now on, or YouTube Music's again.
+    /// Answers still on their way are the other one's, and are dropped.
+    pub fn show_spotify(&self, on: bool) {
+        crate::spotify_web::set_active(on);
+        self.api.next_epoch();
+    }
+
     pub fn playlist_cache_scope(&self) -> Option<(String, String)> {
+        // Spotify's lists aren't kept for offline: none of its songs are.
+        if crate::spotify_web::active() {
+            return None;
+        }
         let account = self.api.account()?;
         Some((account.cache_id().to_owned(), account.channel().unwrap_or_default().to_owned()))
     }

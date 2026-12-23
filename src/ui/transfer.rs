@@ -83,7 +83,7 @@ fn spotify_thumbs(art: &Option<String>) -> Vec<Thumb> {
 }
 
 /// The Spotify logo: a green rounded square with its three arcs.
-fn badge(ui: &Ui, rect: Rect) {
+pub(super) fn badge(ui: &Ui, rect: Rect) {
     ui.painter().rect_filled(rect, rect.width() * 0.27, SPOTIFY);
     let s = rect.width() / 24.0;
     let c = rect.center();

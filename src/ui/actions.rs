@@ -467,6 +467,7 @@ impl App {
                     None => self.toast(crate::tr!("status-playlist-reload")),
                 }
             }
+            Action::ShowSpotify(on) => self.show_spotify(on),
             Action::NewPlaylist(tracks) => {
                 if self.logged_in { self.dialog = Some(Dialog::NewPlaylist { title: String::new(), tracks }); }
                 else { self.toast(crate::tr!("status-sign-in-create")); }

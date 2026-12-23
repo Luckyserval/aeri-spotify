@@ -78,6 +78,7 @@ player-play-item = Reproducir { $title }
 player-pause-item = Pausar { $title }
 player-next-song = Siguiente canción
 player-previous-song = Canción anterior
+player-recommended = Recomendada
 player-added-by = Añadido por { $name }
 player-play-next = Reproducir a continuación
 player-start-radio = Iniciar radio

@@ -610,11 +610,12 @@ impl App {
                 }
             }
             // Smart shuffle's: only the latest one asked for, while the queue is still
-            // shuffled with that song playing. Never autoplay's, which adds to the end.
+            // shuffled with that song in it. Never autoplay's, which adds to the end.
             Resp::Radio { seed, tracks, smart: true, .. } => {
                 if self.smart_seed.as_ref() == Some(&seed) {
                     self.smart_seed = None;
-                    if self.smart_shuffle && self.current_id() == Some(seed.as_str()) {
+                    // Skipped on meanwhile, it's still that queue's.
+                    if self.smart_shuffle && self.queue.entries.iter().any(|e| e.track.id == seed) {
                         self.queue.mix_in(tracks);
                     }
                 }
@@ -1016,7 +1017,16 @@ impl App {
                     }
                 }
             }
-            Resp::LoggedIn(v) => self.on_logged_in(v, now),
+            Resp::LoggedIn(v) => self.on_logged_in(v),
+            Resp::Spotify(connected) => {
+                // Put back on YouTube meanwhile, it stays there.
+                if std::mem::take(&mut self.spotify_connecting) {
+                    match connected {
+                        Ok(()) => self.switch_service(true),
+                        Err(e) => self.toast(e),
+                    }
+                }
+            }
             Resp::Error(e) => self.on_error(e, None, false),
             Resp::LoadFailed { load, failed } => match *failed {
                 Resp::Offline => self.on_offline(Some(load)),
@@ -1100,7 +1110,7 @@ impl App {
             self.loading = false;
         }
         // Kept for the next launch, unless a mood filters it.
-        if let Some(h) = self.home.as_ref().filter(|h| !self.home_mood && !h.shelves.is_empty() && !h.chips.iter().any(|c| c.selected)) {
+        if let Some(h) = self.home.as_ref().filter(|h| !crate::spotify_web::active() && !self.home_mood && !h.shelves.is_empty() && !h.chips.iter().any(|c| c.selected)) {
             let cache = super::HomeCache { logged_in: self.logged_in, hl: self.locale.hl.to_owned(), gl: self.locale.gl.to_owned(), videos: self.home_videos, chips: h.chips.clone(), shelves: h.shelves.clone() };
             super::HomeCache::store(self.backend.data_dir(), Some(cache));
         }
@@ -1332,7 +1342,47 @@ impl App {
 
     /// Signed in or out: what belonged to the last account goes, and the new one's home,
     /// library and likes load.
-    fn on_logged_in(&mut self, v: bool, now: f64) {
+    /// The switch beside the logo. Spotify is connected to first (the first time, signing in
+    /// in the browser), and shown once it is; YouTube Music is there at once.
+    pub(super) fn show_spotify(&mut self, on: bool) {
+        if on && !crate::spotify_web::active() && !self.spotify_connecting {
+            self.spotify_connecting = true;
+            self.toast(crate::tr!("spotify-connecting"));
+            self.backend.request(Req::Spotify);
+        } else if !on {
+            self.spotify_connecting = false;
+            if crate::spotify_web::active() {
+                self.switch_service(false);
+            }
+        }
+    }
+
+    /// Everything of the account's reloads as after signing in, as the other service's.
+    /// What's playing, and the queue, go on.
+    fn switch_service(&mut self, spotify: bool) {
+        self.backend.show_spotify(spotify);
+        self.explore = None;
+        self.mood = None;
+        self.search = None;
+        self.search_text.clear();
+        if self.page != Page::Settings {
+            self.go(Page::Home);
+        }
+        self.on_account(spotify || self.backend.is_logged_in());
+        self.toast(if spotify { crate::tr!("spotify-shown") } else { crate::tr!("spotify-hidden") });
+    }
+
+    fn on_logged_in(&mut self, v: bool) {
+        // Signed in to YouTube Music, or out of it, with Spotify shown: it's there on
+        // switching back.
+        if !crate::spotify_web::active() {
+            self.on_account(v);
+        }
+        self.toast(if v { crate::tr!("status-signed-in") } else { crate::tr!("status-signed-out") });
+    }
+
+    /// Another account's (or nobody's) home, library and the rest from now on.
+    fn on_account(&mut self, v: bool) {
         // An Undo made meanwhile was the last account's: it isn't sent as this one.
         self.undo = None;
         // So are picks of its playlists, and questions about adding to them.
@@ -1355,7 +1405,7 @@ impl App {
         self.forgetting = None;
         self.suggest_round += 1;
         self.forgets_pending = 0;
-        self.suggest_due = Some(now);
+        self.suggest_due = Some(0.0);
         self.account_name = None;
         self.account_avatar = None;
         self.sidebar_cache = None;
@@ -1398,14 +1448,15 @@ impl App {
         self.home_loading = true;
         self.home_mood = false;
         // The last account's: the next launch waits for this one's.
-        super::HomeCache::store(self.backend.data_dir(), None);
+        if !crate::spotify_web::active() {
+            super::HomeCache::store(self.backend.data_dir(), None);
+        }
         self.request_home(None);
         if v {
             self.request_library();
             self.request_liked(false);
             self.backend.request(Req::Account);
         }
-        self.toast(if v { crate::tr!("status-signed-in") } else { crate::tr!("status-signed-out") });
     }
 
     /// Whether the page is still waiting for its first data.

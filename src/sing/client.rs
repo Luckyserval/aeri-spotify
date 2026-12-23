@@ -169,7 +169,7 @@ impl Conn for ChildConn {
 /// Workers end with the app, even one that's hung when the app is killed or crashes: each is
 /// put in a job that ends its processes once the app's handle to it closes.
 #[cfg(windows)]
-fn end_with_app(child: &Child) {
+pub fn end_with_app(child: &Child) {
     use std::os::windows::io::AsRawHandle;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::System::JobObjects::{AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation, SetInformationJobObject};

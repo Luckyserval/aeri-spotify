@@ -1,0 +1,3782 @@
+{
+ "home": {
+  "home": {
+   "__typename": "HomeResponsePayload",
+   "greeting": {
+    "transformedLabel": "¡Buenas noches!",
+    "translatedBaseText": "¡Buenas noches!"
+   },
+   "sectionContainer": {
+    "sections": {
+     "items": [
+      {
+       "data": {
+        "__typename": "HomeGenericSectionData",
+        "headerEntity": {
+         "__typename": "UnknownType"
+        },
+        "subtitle": {
+         "transformedLabel": "",
+         "translatedBaseText": null
+        },
+        "title": {
+         "transformedLabel": "Canciones en tendencia",
+         "translatedBaseText": "Canciones en tendencia"
+        }
+       },
+       "sectionItems": {
+        "items": [
+         {
+          "content": {
+           "__typename": "TrackResponseWrapper",
+           "data": {
+            "__typename": "Track",
+            "albumOfTrack": {
+             "coverArt": {
+              "sources": [
+               {
+                "height": 300,
+                "url": "https://i.scdn.co/image/ab67616d00001e028962a4b9f4e3e1e8ede55d02",
+                "width": 300
+               },
+               {
+                "height": 64,
+                "url": "https://i.scdn.co/image/ab67616d000048518962a4b9f4e3e1e8ede55d02",
+                "width": 64
+               },
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab67616d0000b2738962a4b9f4e3e1e8ede55d02",
+                "width": 640
+               }
+              ]
+             },
+             "name": "Te Imagino",
+             "uri": "spotify:album:5wlpcIXWRQQ2IrpvKkGSzN"
+            },
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Myke Towers"
+               },
+               "uri": "spotify:artist:7iK8PXO48WeuP03g8YR51W"
+              }
+             ]
+            },
+            "contentRating": {
+             "label": "EXPLICIT"
+            },
+            "name": "Te Imagino",
+            "uri": "spotify:track:2zMwhxsn38rjCCnIwpaoh4"
+           }
+          },
+          "data": null,
+          "uri": "spotify:track:2zMwhxsn38rjCCnIwpaoh4"
+         },
+         {
+          "content": {
+           "__typename": "TrackResponseWrapper",
+           "data": {
+            "__typename": "Track",
+            "albumOfTrack": {
+             "coverArt": {
+              "sources": [
+               {
+                "height": 300,
+                "url": "https://i.scdn.co/image/ab67616d00001e026dbcd18ee367f7a4603cb9ba",
+                "width": 300
+               },
+               {
+                "height": 64,
+                "url": "https://i.scdn.co/image/ab67616d000048516dbcd18ee367f7a4603cb9ba",
+                "width": 64
+               },
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab67616d0000b2736dbcd18ee367f7a4603cb9ba",
+                "width": 640
+               }
+              ]
+             },
+             "name": "Malas Ideas",
+             "uri": "spotify:album:5JPvOthyUqz3k0NrBpst6v"
+            },
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Ozuna"
+               },
+               "uri": "spotify:artist:1i8SpTcr7yvPOmcqrbnVXY"
+              },
+              {
+               "profile": {
+                "name": "De La Rose"
+               },
+               "uri": "spotify:artist:54seKvtsZauR1iauN0ptpo"
+              }
+             ]
+            },
+            "contentRating": {
+             "label": "EXPLICIT"
+            },
+            "name": "Malas Ideas",
+            "uri": "spotify:track:5CeDoSrPFGkXnShucHydZv"
+           }
+          },
+          "data": null,
+          "uri": "spotify:track:5CeDoSrPFGkXnShucHydZv"
+         },
+         {
+          "content": {
+           "__typename": "TrackResponseWrapper",
+           "data": {
+            "__typename": "Track",
+            "albumOfTrack": {
+             "coverArt": {
+              "sources": [
+               {
+                "height": 300,
+                "url": "https://i.scdn.co/image/ab67616d00001e0230c6441076b24df8cbb57445",
+                "width": 300
+               },
+               {
+                "height": 64,
+                "url": "https://i.scdn.co/image/ab67616d0000485130c6441076b24df8cbb57445",
+                "width": 64
+               },
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab67616d0000b27330c6441076b24df8cbb57445",
+                "width": 640
+               }
+              ]
+             },
+             "name": "LNMLDM",
+             "uri": "spotify:album:1nEcDPHutEtjsWpvjHuPhR"
+            },
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Hades66"
+               },
+               "uri": "spotify:artist:4CQdcx66F116k2db2Y0rjE"
+              }
+             ]
+            },
+            "contentRating": {
+             "label": "EXPLICIT"
+            },
+            "name": "LNMLDM",
+            "uri": "spotify:track:1de7emDdxWXW0muEv8Jkmq"
+           }
+          },
+          "data": null,
+          "uri": "spotify:track:1de7emDdxWXW0muEv8Jkmq"
+         },
+         {
+          "content": {
+           "__typename": "TrackResponseWrapper",
+           "data": {
+            "__typename": "Track",
+            "albumOfTrack": {
+             "coverArt": {
+              "sources": [
+               {
+                "height": 300,
+                "url": "https://i.scdn.co/image/ab67616d00001e0230f4e9f1df826d5d2da6af34",
+                "width": 300
+               },
+               {
+                "height": 64,
+                "url": "https://i.scdn.co/image/ab67616d0000485130f4e9f1df826d5d2da6af34",
+                "width": 64
+               },
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab67616d0000b27330f4e9f1df826d5d2da6af34",
+                "width": 640
+               }
+              ]
+             },
+             "name": "The End Of The World (From “Avengers: Doomsday”)",
+             "uri": "spotify:album:4ysgmf8CDiFnWhqIEMQdbs"
+            },
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "SIENNA SPIRO"
+               },
+               "uri": "spotify:artist:02gSuSAWEdWa5UOvqzjX6v"
+              }
+             ]
+            },
+            "contentRating": {
+             "label": "NONE"
+            },
+            "name": "The End Of The World - From “Avengers: Doomsday”",
+            "uri": "spotify:track:5TD9DWILo3k2FG7GmxyXML"
+           }
+          },
+          "data": null,
+          "uri": "spotify:track:5TD9DWILo3k2FG7GmxyXML"
+         }
+        ],
+        "pagingInfo": {
+         "nextOffset": 0
+        },
+        "totalCount": 20
+       },
+       "uri": "spotify:section:0JQ5DB5E8N831KzFzsBBQ2"
+      },
+      {
+       "data": {
+        "__typename": "HomeGenericSectionData",
+        "headerEntity": {
+         "__typename": "UnknownType"
+        },
+        "subtitle": {
+         "transformedLabel": "",
+         "translatedBaseText": null
+        },
+        "title": {
+         "transformedLabel": "Artistas populares",
+         "translatedBaseText": "Artistas populares"
+        }
+       },
+       "sectionItems": {
+        "items": [
+         {
+          "content": {
+           "__typename": "ArtistResponseWrapper",
+           "data": {
+            "__typename": "Artist",
+            "profile": {
+             "name": "Bad Bunny"
+            },
+            "uri": "spotify:artist:4q3ewBCX7sLwd24euuV69X",
+            "visuals": {
+             "avatarImage": {
+              "sources": [
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab6761610000e5eb81f47f44084e0a09b5f0fa13",
+                "width": 640
+               },
+               {
+                "height": 160,
+                "url": "https://i.scdn.co/image/ab6761610000f17881f47f44084e0a09b5f0fa13",
+                "width": 160
+               },
+               {
+                "height": 320,
+                "url": "https://i.scdn.co/image/ab6761610000517481f47f44084e0a09b5f0fa13",
+                "width": 320
+               }
+              ]
+             }
+            }
+           }
+          },
+          "data": null,
+          "uri": "spotify:artist:4q3ewBCX7sLwd24euuV69X"
+         },
+         {
+          "content": {
+           "__typename": "ArtistResponseWrapper",
+           "data": {
+            "__typename": "Artist",
+            "profile": {
+             "name": "Luck Ra"
+            },
+            "uri": "spotify:artist:4kcQWQDK0u9AftVSpdrAgk",
+            "visuals": {
+             "avatarImage": {
+              "sources": [
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab6761610000e5ebcd4b159bfb2f02962a110b6d",
+                "width": 640
+               },
+               {
+                "height": 160,
+                "url": "https://i.scdn.co/image/ab6761610000f178cd4b159bfb2f02962a110b6d",
+                "width": 160
+               },
+               {
+                "height": 320,
+                "url": "https://i.scdn.co/image/ab67616100005174cd4b159bfb2f02962a110b6d",
+                "width": 320
+               }
+              ]
+             }
+            }
+           }
+          },
+          "data": null,
+          "uri": "spotify:artist:4kcQWQDK0u9AftVSpdrAgk"
+         },
+         {
+          "content": {
+           "__typename": "ArtistResponseWrapper",
+           "data": {
+            "__typename": "Artist",
+            "profile": {
+             "name": "Rauw Alejandro"
+            },
+            "uri": "spotify:artist:1mcTU81TzQhprhouKaTkpq",
+            "visuals": {
+             "avatarImage": {
+              "sources": [
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab6761610000e5eb6d72db3fd29576caa9cb821f",
+                "width": 640
+               },
+               {
+                "height": 160,
+                "url": "https://i.scdn.co/image/ab6761610000f1786d72db3fd29576caa9cb821f",
+                "width": 160
+               },
+               {
+                "height": 320,
+                "url": "https://i.scdn.co/image/ab676161000051746d72db3fd29576caa9cb821f",
+                "width": 320
+               }
+              ]
+             }
+            }
+           }
+          },
+          "data": null,
+          "uri": "spotify:artist:1mcTU81TzQhprhouKaTkpq"
+         },
+         {
+          "content": {
+           "__typename": "ArtistResponseWrapper",
+           "data": {
+            "__typename": "Artist",
+            "profile": {
+             "name": "Maria Becerra"
+            },
+            "uri": "spotify:artist:1DxLCyH42yaHKGK3cl5bvG",
+            "visuals": {
+             "avatarImage": {
+              "sources": [
+               {
+                "height": 640,
+                "url": "https://i.scdn.co/image/ab6761610000e5eb0087126b6230568a9ae706c1",
+                "width": 640
+               },
+               {
+                "height": 160,
+                "url": "https://i.scdn.co/image/ab6761610000f1780087126b6230568a9ae706c1",
+                "width": 160
+               },
+               {
+                "height": 320,
+                "url": "https://i.scdn.co/image/ab676161000051740087126b6230568a9ae706c1",
+                "width": 320
+               }
+              ]
+             }
+            }
+           }
+          },
+          "data": null,
+          "uri": "spotify:artist:1DxLCyH42yaHKGK3cl5bvG"
+         }
+        ],
+        "pagingInfo": {
+         "nextOffset": 10
+        },
+        "totalCount": 50
+       },
+       "uri": "spotify:section:0JQ5DAnM3wGh0gz1MXnu3C"
+      },
+      {
+       "data": {
+        "__typename": "HomeGenericSectionData",
+        "headerEntity": {
+         "__typename": "UnknownType"
+        },
+        "subtitle": {
+         "transformedLabel": "",
+         "translatedBaseText": null
+        },
+        "title": {
+         "transformedLabel": "Álbumes y sencillos populares",
+         "translatedBaseText": "Álbumes y sencillos populares"
+        }
+       },
+       "sectionItems": {
+        "items": [
+         {
+          "content": {
+           "__typename": "AlbumResponseWrapper",
+           "data": {
+            "__typename": "Album",
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Bad Bunny"
+               },
+               "uri": "spotify:artist:4q3ewBCX7sLwd24euuV69X"
+              }
+             ]
+            },
+            "coverArt": {
+             "sources": [
+              {
+               "height": 300,
+               "url": "https://i.scdn.co/image/ab67616d00001e02bbd45c8d36e0e045ef640411",
+               "width": 300
+              },
+              {
+               "height": 64,
+               "url": "https://i.scdn.co/image/ab67616d00004851bbd45c8d36e0e045ef640411",
+               "width": 64
+              },
+              {
+               "height": 640,
+               "url": "https://i.scdn.co/image/ab67616d0000b273bbd45c8d36e0e045ef640411",
+               "width": 640
+              }
+             ]
+            },
+            "isPreRelease": false,
+            "name": "DeBÍ TiRAR MáS FOToS",
+            "playability": {
+             "playable": true,
+             "reason": "PLAYABLE"
+            },
+            "preReleaseEndDateTime": null,
+            "albumType": "ALBUM",
+            "uri": "spotify:album:5K79FLRUCSysQnVESLcTdb"
+           }
+          },
+          "data": null,
+          "uri": "spotify:album:5K79FLRUCSysQnVESLcTdb"
+         },
+         {
+          "content": {
+           "__typename": "AlbumResponseWrapper",
+           "data": {
+            "__typename": "Album",
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Lali"
+               },
+               "uri": "spotify:artist:22P1OY4TRFRwhP0q29loQ8"
+              }
+             ]
+            },
+            "coverArt": {
+             "sources": [
+              {
+               "height": 300,
+               "url": "https://i.scdn.co/image/ab67616d00001e02994deb0c4a94fcbde4ee059a",
+               "width": 300
+              },
+              {
+               "height": 64,
+               "url": "https://i.scdn.co/image/ab67616d00004851994deb0c4a94fcbde4ee059a",
+               "width": 64
+              },
+              {
+               "height": 640,
+               "url": "https://i.scdn.co/image/ab67616d0000b273994deb0c4a94fcbde4ee059a",
+               "width": 640
+              }
+             ]
+            },
+            "isPreRelease": false,
+            "name": "NO VAYAS A ATENDER CUANDO EL DEMONIO LLAMA I",
+            "playability": {
+             "playable": true,
+             "reason": "PLAYABLE"
+            },
+            "preReleaseEndDateTime": null,
+            "albumType": "ALBUM",
+            "uri": "spotify:album:56BPpEYgadIVVXYLabO5Je"
+           }
+          },
+          "data": null,
+          "uri": "spotify:album:56BPpEYgadIVVXYLabO5Je"
+         },
+         {
+          "content": {
+           "__typename": "AlbumResponseWrapper",
+           "data": {
+            "__typename": "Album",
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Bad Bunny"
+               },
+               "uri": "spotify:artist:4q3ewBCX7sLwd24euuV69X"
+              }
+             ]
+            },
+            "coverArt": {
+             "sources": [
+              {
+               "height": 300,
+               "url": "https://i.scdn.co/image/ab67616d00001e0249d694203245f241a1bcaa72",
+               "width": 300
+              },
+              {
+               "height": 64,
+               "url": "https://i.scdn.co/image/ab67616d0000485149d694203245f241a1bcaa72",
+               "width": 64
+              },
+              {
+               "height": 640,
+               "url": "https://i.scdn.co/image/ab67616d0000b27349d694203245f241a1bcaa72",
+               "width": 640
+              }
+             ]
+            },
+            "isPreRelease": false,
+            "name": "Un Verano Sin Ti",
+            "playability": {
+             "playable": true,
+             "reason": "PLAYABLE"
+            },
+            "preReleaseEndDateTime": null,
+            "albumType": "ALBUM",
+            "uri": "spotify:album:3RQQmkQEvNCY4prGKE6oc5"
+           }
+          },
+          "data": null,
+          "uri": "spotify:album:3RQQmkQEvNCY4prGKE6oc5"
+         },
+         {
+          "content": {
+           "__typename": "AlbumResponseWrapper",
+           "data": {
+            "__typename": "Album",
+            "artists": {
+             "items": [
+              {
+               "profile": {
+                "name": "Pinky SD"
+               },
+               "uri": "spotify:artist:7yIp2QRLkQ6loIrupimiri"
+              },
+              {
+               "profile": {
+                "name": "Un Poco de Ruido"
+               },
+               "uri": "spotify:artist:2Mt2vBBEckrvXtg0JldwZ0"
+              },
+              {
+               "profile": {
+                "name": "Uriel Lozano"
+               },
+               "uri": "spotify:artist:5Qv1EsPany9Fc3yyCJnoxw"
+              }
+             ]
+            },
+            "coverArt": {
+             "sources": [
+              {
+               "height": 300,
+               "url": "https://i.scdn.co/image/ab67616d00001e02111a499d9d2105c0ed09c0cc",
+               "width": 300
+              },
+              {
+               "height": 64,
+               "url": "https://i.scdn.co/image/ab67616d00004851111a499d9d2105c0ed09c0cc",
+               "width": 64
+              },
+              {
+               "height": 640,
+               "url": "https://i.scdn.co/image/ab67616d0000b273111a499d9d2105c0ed09c0cc",
+               "width": 640
+              }
+             ]
+            },
+            "isPreRelease": false,
+            "name": "URIEL LOZANO / Zapada EN VIVO en UN POCO DE RUIDO!",
+            "playability": {
+             "playable": true,
+             "reason": "PLAYABLE"
+            },
+            "preReleaseEndDateTime": null,
+            "albumType": "ALBUM",
+            "uri": "spotify:album:5UecDIxoca5aq0Xko7VcuE"
+           }
+          },
+          "data": null,
+          "uri": "spotify:album:5UecDIxoca5aq0Xko7VcuE"
+         }
+        ],
+        "pagingInfo": {
+         "nextOffset": 10
+        },
+        "totalCount": 30
+       },
+       "uri": "spotify:section:0JQ5DAnM3wGh0gz1MXnu3B"
+      },
+      {
+       "data": {
+        "__typename": "HomeGenericSectionData",
+        "headerEntity": {
+         "__typename": "UnknownType"
+        },
+        "subtitle": {
+         "transformedLabel": "",
+         "translatedBaseText": null
+        },
+        "title": {
+         "transformedLabel": "Emisoras populares",
+         "translatedBaseText": "Emisoras populares"
+        }
+       },
+       "sectionItems": {
+        "items": [
+         {
+          "content": {
+           "__typename": "PlaylistResponseWrapper",
+           "data": {
+            "__typename": "Playlist",
+            "attributes": [
+             {
+              "key": "request_id",
+              "value": "ssp~0663477054a3fdc51c393dc5ce39341a3073"
+             },
+             {
+              "key": "image_url",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-mobile/artist/6HTUcOExehqydqa7C3usAa/es-419"
+             },
+             {
+              "key": "header_image_url_desktop",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-desktop/artist/6HTUcOExehqydqa7C3usAa/es-419"
+             },
+             {
+              "key": "should_show_promo_disclosure",
+              "value": "true"
+             }
+            ],
+            "content": {
+             "__typename": "PlaylistItemsPage",
+             "totalCount": 50
+            },
+            "description": "Con Tan Bionica, Los Tipitos, Francisco Benitez y más",
+            "format": "inspiredby-mix",
+            "images": {
+             "items": [
+              {
+               "sources": [
+                {
+                 "height": null,
+                 "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio/artist/6HTUcOExehqydqa7C3usAa/es-419",
+                 "width": null
+                }
+               ]
+              }
+             ]
+            },
+            "name": "Radio de Abel Pintos",
+            "ownerV2": {
+             "data": {
+              "__typename": "User",
+              "name": "Spotify",
+              "uri": "spotify:user:spotify"
+             }
+            },
+            "uri": "spotify:playlist:37i9dQZF1E4ymNdabPG4YD"
+           }
+          },
+          "data": null,
+          "uri": "spotify:playlist:37i9dQZF1E4ymNdabPG4YD"
+         },
+         {
+          "content": {
+           "__typename": "PlaylistResponseWrapper",
+           "data": {
+            "__typename": "Playlist",
+            "attributes": [
+             {
+              "key": "request_id",
+              "value": "ssp~066347709ad3bb51395f3dd6d4f0b8dcb367"
+             },
+             {
+              "key": "image_url",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-mobile/artist/1wKDGglKV4FsFS85r2Dmpr/es-419"
+             },
+             {
+              "key": "header_image_url_desktop",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-desktop/artist/1wKDGglKV4FsFS85r2Dmpr/es-419"
+             },
+             {
+              "key": "should_show_promo_disclosure",
+              "value": "true"
+             }
+            ],
+            "content": {
+             "__typename": "PlaylistItemsPage",
+             "totalCount": 50
+            },
+            "description": "Con Babasonicos, Intoxicados, Gustavo Cerati y más",
+            "format": "inspiredby-mix",
+            "images": {
+             "items": [
+              {
+               "sources": [
+                {
+                 "height": null,
+                 "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio/artist/1wKDGglKV4FsFS85r2Dmpr/es-419",
+                 "width": null
+                }
+               ]
+              }
+             ]
+            },
+            "name": "Radio de Airbag",
+            "ownerV2": {
+             "data": {
+              "__typename": "User",
+              "name": "Spotify",
+              "uri": "spotify:user:spotify"
+             }
+            },
+            "uri": "spotify:playlist:37i9dQZF1E4DacuPJjp7G5"
+           }
+          },
+          "data": null,
+          "uri": "spotify:playlist:37i9dQZF1E4DacuPJjp7G5"
+         },
+         {
+          "content": {
+           "__typename": "PlaylistResponseWrapper",
+           "data": {
+            "__typename": "Playlist",
+            "attributes": [
+             {
+              "key": "request_id",
+              "value": "ssp~066347709ad3bb51395f3dd6d4f0b8dcb367"
+             },
+             {
+              "key": "image_url",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-mobile/artist/2Mt2vBBEckrvXtg0JldwZ0/es-419"
+             },
+             {
+              "key": "header_image_url_desktop",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-desktop/artist/2Mt2vBBEckrvXtg0JldwZ0/es-419"
+             },
+             {
+              "key": "should_show_promo_disclosure",
+              "value": "true"
+             }
+            ],
+            "content": {
+             "__typename": "PlaylistItemsPage",
+             "totalCount": 50
+            },
+            "description": "Con FELICES FIESTAS 2025, Pinky SD, Chanchi y más",
+            "format": "inspiredby-mix",
+            "images": {
+             "items": [
+              {
+               "sources": [
+                {
+                 "height": null,
+                 "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio/artist/2Mt2vBBEckrvXtg0JldwZ0/es-419",
+                 "width": null
+                }
+               ]
+              }
+             ]
+            },
+            "name": "Radio de Un Poco de Ruido",
+            "ownerV2": {
+             "data": {
+              "__typename": "User",
+              "name": "Spotify",
+              "uri": "spotify:user:spotify"
+             }
+            },
+            "uri": "spotify:playlist:37i9dQZF1E4A4OhpsgY5oU"
+           }
+          },
+          "data": null,
+          "uri": "spotify:playlist:37i9dQZF1E4A4OhpsgY5oU"
+         },
+         {
+          "content": {
+           "__typename": "PlaylistResponseWrapper",
+           "data": {
+            "__typename": "Playlist",
+            "attributes": [
+             {
+              "key": "request_id",
+              "value": "ssp~0663477054a3fdc51c393dc5ce39341a3073"
+             },
+             {
+              "key": "image_url",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-mobile/artist/2F9pvj94b52wGKs0OqiNi2/es-419"
+             },
+             {
+              "key": "header_image_url_desktop",
+              "value": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio-desktop/artist/2F9pvj94b52wGKs0OqiNi2/es-419"
+             },
+             {
+              "key": "should_show_promo_disclosure",
+              "value": "true"
+             }
+            ],
+            "content": {
+             "__typename": "PlaylistItemsPage",
+             "totalCount": 50
+            },
+            "description": "Con Las Pelotas, El Mató a un Policía Motorizado, Bersuit Vergarabat y más",
+            "format": "inspiredby-mix",
+            "images": {
+             "items": [
+              {
+               "sources": [
+                {
+                 "height": null,
+                 "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/radio/artist/2F9pvj94b52wGKs0OqiNi2/es-419",
+                 "width": null
+                }
+               ]
+              }
+             ]
+            },
+            "name": "Radio de Babasonicos",
+            "ownerV2": {
+             "data": {
+              "__typename": "User",
+              "name": "Spotify",
+              "uri": "spotify:user:spotify"
+             }
+            },
+            "uri": "spotify:playlist:37i9dQZF1E4wxAHFnNtXcu"
+           }
+          },
+          "data": null,
+          "uri": "spotify:playlist:37i9dQZF1E4wxAHFnNtXcu"
+         }
+        ],
+        "pagingInfo": {
+         "nextOffset": 10
+        },
+        "totalCount": 50
+       },
+       "uri": "spotify:section:0JQ5DAnM3wGh0gz1MXnu4h"
+      }
+     ],
+     "totalCount": 5
+    },
+    "uri": "spotify:page:0JQ5DAozXW0GUBAKjHsifF"
+   },
+   "homeChips": []
+  }
+ },
+ "searchDesktop": {
+  "searchV2": {
+   "albumsV2": {
+    "__typename": "AlbumOrPrereleasePage",
+    "items": [
+     {
+      "__typename": "AlbumResponseWrapper",
+      "data": {
+       "__typename": "Album",
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "coverArt": {
+        "sources": [
+         {
+          "height": 300,
+          "url": "https://i.scdn.co/image/ab67616d00001e023a67639779ccabd632e1a80e",
+          "width": 300
+         },
+         {
+          "height": 64,
+          "url": "https://i.scdn.co/image/ab67616d000048513a67639779ccabd632e1a80e",
+          "width": 64
+         },
+         {
+          "height": 640,
+          "url": "https://i.scdn.co/image/ab67616d0000b2733a67639779ccabd632e1a80e",
+          "width": 640
+         }
+        ]
+       },
+       "date": {
+        "year": 2022
+       },
+       "isAlbumPreRelease": false,
+       "name": "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)",
+       "playability": {
+        "playable": true,
+        "reason": "PLAYABLE"
+       },
+       "preReleaseEndDateTime": null,
+       "type": "ALBUM",
+       "uri": "spotify:album:4C4LvbYS0pxXLW5sGD9EK5",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "AlbumResponseWrapper",
+      "data": {
+       "__typename": "Album",
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "coverArt": {
+        "sources": [
+         {
+          "height": 300,
+          "url": "https://i.scdn.co/image/ab67616d00001e022d65996f4648365980d7ae17",
+          "width": 300
+         },
+         {
+          "height": 64,
+          "url": "https://i.scdn.co/image/ab67616d000048512d65996f4648365980d7ae17",
+          "width": 64
+         },
+         {
+          "height": 640,
+          "url": "https://i.scdn.co/image/ab67616d0000b2732d65996f4648365980d7ae17",
+          "width": 640
+         }
+        ]
+       },
+       "date": {
+        "year": 1988
+       },
+       "isAlbumPreRelease": false,
+       "name": "Hold Me in Your Arms (Deluxe Edition - 2023 Remaster)",
+       "playability": {
+        "playable": true,
+        "reason": "PLAYABLE"
+       },
+       "preReleaseEndDateTime": null,
+       "type": "ALBUM",
+       "uri": "spotify:album:7nmRmH6biwwlsS48u1HRgx",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "AlbumResponseWrapper",
+      "data": {
+       "__typename": "Album",
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "coverArt": {
+        "sources": [
+         {
+          "height": 300,
+          "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+          "width": 300
+         },
+         {
+          "height": 64,
+          "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+          "width": 64
+         },
+         {
+          "height": 640,
+          "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+          "width": 640
+         }
+        ]
+       },
+       "date": {
+        "year": 1987
+       },
+       "isAlbumPreRelease": false,
+       "name": "Whenever You Need Somebody",
+       "playability": {
+        "playable": true,
+        "reason": "PLAYABLE"
+       },
+       "preReleaseEndDateTime": null,
+       "type": "SINGLE",
+       "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "AlbumResponseWrapper",
+      "data": {
+       "__typename": "Album",
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "coverArt": {
+        "sources": [
+         {
+          "height": 300,
+          "url": "https://i.scdn.co/image/ab67616d00001e02ad292ed19701d9f5c8cf71b6",
+          "width": 300
+         },
+         {
+          "height": 64,
+          "url": "https://i.scdn.co/image/ab67616d00004851ad292ed19701d9f5c8cf71b6",
+          "width": 64
+         },
+         {
+          "height": 640,
+          "url": "https://i.scdn.co/image/ab67616d0000b273ad292ed19701d9f5c8cf71b6",
+          "width": 640
+         }
+        ]
+       },
+       "date": {
+        "year": 2019
+       },
+       "isAlbumPreRelease": false,
+       "name": "The Best of Me",
+       "playability": {
+        "playable": true,
+        "reason": "PLAYABLE"
+       },
+       "preReleaseEndDateTime": null,
+       "type": "COMPILATION",
+       "uri": "spotify:album:6CWdaSQN5rsdDkOrhFcZ0E",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     }
+    ],
+    "totalCount": 17
+   },
+   "artists": {
+    "items": [
+     {
+      "__typename": "ArtistResponseWrapper",
+      "data": {
+       "__typename": "Artist",
+       "profile": {
+        "name": "Rick Astley"
+       },
+       "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       },
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb854861dff9a24a1ed3dfdc7d",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178854861dff9a24a1ed3dfdc7d",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174854861dff9a24a1ed3dfdc7d",
+           "width": 320
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "__typename": "ArtistResponseWrapper",
+      "data": {
+       "__typename": "Artist",
+       "profile": {
+        "name": "Erasure"
+       },
+       "uri": "spotify:artist:0z5DFXmhT4ZNzWElsM7V89",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       },
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb25f9ae1949bb2f2d8cbee910",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f17825f9ae1949bb2f2d8cbee910",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab6761610000517425f9ae1949bb2f2d8cbee910",
+           "width": 320
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "__typename": "ArtistResponseWrapper",
+      "data": {
+       "__typename": "Artist",
+       "profile": {
+        "name": "Roxette"
+       },
+       "uri": "spotify:artist:2SHhfs4BiDxGQ3oxqf0UHY",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       },
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb347ca7e9f41f3ff8e2b19034",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178347ca7e9f41f3ff8e2b19034",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174347ca7e9f41f3ff8e2b19034",
+           "width": 320
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "__typename": "ArtistResponseWrapper",
+      "data": {
+       "__typename": "Artist",
+       "profile": {
+        "name": "Ricky Martin"
+       },
+       "uri": "spotify:artist:7slfeZO9LsJbWgpkIoXBUJ",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       },
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb5e6e65ed12891b12233db44b",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f1785e6e65ed12891b12233db44b",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab676161000051745e6e65ed12891b12233db44b",
+           "width": 320
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "totalCount": 16
+   },
+   "playlists": {
+    "items": [
+     {
+      "__typename": "PlaylistResponseWrapper",
+      "data": {
+       "__typename": "Playlist",
+       "attributes": [],
+       "description": "",
+       "format": "",
+       "images": {
+        "items": [
+         {
+          "sources": [
+           {
+            "height": null,
+            "url": "https://i.scdn.co/image/ab67616d00001e02255e131abc1410833be95673",
+            "width": null
+           }
+          ]
+         }
+        ]
+       },
+       "name": "Rick Astley | Greatest Hits",
+       "ownerV2": {
+        "__typename": "UserResponseWrapper",
+        "data": {
+         "__typename": "User",
+         "avatar": null,
+         "name": "Listener One",
+         "socialHandle": null,
+         "uri": "spotify:user:listener-one",
+         "username": "listener-one"
+        }
+       },
+       "uri": "spotify:playlist:19RcUUR4b9oxhcREqD8Xoq",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "PlaylistResponseWrapper",
+      "data": {
+       "__typename": "Playlist",
+       "attributes": [],
+       "description": "Música en Inglés y Español 80s &amp; 90s. Las míticas de los años 80 y 90 en el panorama internacional y nacional. Canciones de los 80s y 90s que nunca pasarán de moda.  Clasicos de los 80 + 90",
+       "format": "",
+       "images": {
+        "items": [
+         {
+          "sources": [
+           {
+            "height": null,
+            "url": "https://image-cdn-fa.spotifycdn.com/image/ab67706c0000d72cd58f67f833226da15ef3c0d5",
+            "width": null
+           }
+          ]
+         }
+        ]
+       },
+       "name": "TEMAZOS 80s y 90s  📻   La Mejor Música de los Años 80 y 90 ",
+       "ownerV2": {
+        "__typename": "UserResponseWrapper",
+        "data": {
+         "__typename": "User",
+         "avatar": {
+          "sources": [
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67757000003b821290bcf8bfa184eb8a4e5d99",
+            "width": 64
+           },
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab6775700000ee851290bcf8bfa184eb8a4e5d99",
+            "width": 300
+           }
+          ]
+         },
+         "name": "Filtr Éxitos",
+         "socialHandle": null,
+         "uri": "spotify:user:mejoresplaylistsspotify",
+         "username": "mejoresplaylistsspotify"
+        }
+       },
+       "uri": "spotify:playlist:1Q0etBj016AQwekqom3Ypk",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "PlaylistResponseWrapper",
+      "data": {
+       "__typename": "Playlist",
+       "attributes": [],
+       "description": "",
+       "format": "",
+       "images": {
+        "items": [
+         {
+          "sources": [
+           {
+            "height": null,
+            "url": "https://i.scdn.co/image/ab67616d00001e02baf89eb11ec7c657805d2da0",
+            "width": null
+           }
+          ]
+         }
+        ]
+       },
+       "name": "Los exitos de Rick Astley",
+       "ownerV2": {
+        "__typename": "UserResponseWrapper",
+        "data": {
+         "__typename": "User",
+         "avatar": null,
+         "name": "Listener Two",
+         "socialHandle": null,
+         "uri": "spotify:user:listener-two",
+         "username": "listener-two"
+        }
+       },
+       "uri": "spotify:playlist:3wKAbWPU5zSOMRFQwE9oml",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     },
+     {
+      "__typename": "PlaylistResponseWrapper",
+      "data": {
+       "__typename": "Playlist",
+       "attributes": [],
+       "description": "",
+       "format": "",
+       "images": {
+        "items": [
+         {
+          "sources": [
+           {
+            "height": null,
+            "url": "https://image-cdn-ak.spotifycdn.com/image/ab67706c0000d72cbfcabaaf9252c08ddd2341f4",
+            "width": null
+           }
+          ]
+         }
+        ]
+       },
+       "name": "Rick Astley: Mixes/Remixes - 1987 👉 1989",
+       "ownerV2": {
+        "__typename": "UserResponseWrapper",
+        "data": {
+         "__typename": "User",
+         "avatar": null,
+         "name": "Listener Three",
+         "socialHandle": null,
+         "uri": "spotify:user:listener-three",
+         "username": "listener-three"
+        }
+       },
+       "uri": "spotify:playlist:1huIQH0JnD3NY8ShCQhkUp",
+       "visualIdentity": {
+        "squareCoverImage": {
+         "__typename": "VisualIdentityImage"
+        }
+       }
+      }
+     }
+    ],
+    "totalCount": 21
+   },
+   "topResultsV2": {
+    "itemsV2": [
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+            "width": 640
+           }
+          ]
+         },
+         "id": "6eUW0wxWtzkFdaEFsTJto6",
+         "name": "Whenever You Need Somebody",
+         "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 213573
+        },
+        "id": "4PTG3Z6ehGkBFwjybzWkR8",
+        "trackMediaType": "AUDIO",
+        "name": "Never Gonna Give You Up",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:4PTG3Z6ehGkBFwjybzWkR8",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": {
+          "image": {
+           "data": {
+            "__typename": "ImageV2",
+            "sources": [
+             {
+              "maxHeight": 360,
+              "maxWidth": 640,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000052b6e16ba53aeaeef85f9a1f2e94"
+             },
+             {
+              "maxHeight": 720,
+              "maxWidth": 1280,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000053b6e16ba53aeaeef85f9a1f2e94"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "ArtistResponseWrapper",
+       "data": {
+        "__typename": "Artist",
+        "profile": {
+         "name": "Rick Astley"
+        },
+        "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt",
+        "visualIdentity": {
+         "squareCoverImage": {
+          "__typename": "VisualIdentityImage"
+         }
+        },
+        "visuals": {
+         "avatarImage": {
+          "sources": [
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab6761610000e5eb854861dff9a24a1ed3dfdc7d",
+            "width": 640
+           },
+           {
+            "height": 160,
+            "url": "https://i.scdn.co/image/ab6761610000f178854861dff9a24a1ed3dfdc7d",
+            "width": 160
+           },
+           {
+            "height": 320,
+            "url": "https://i.scdn.co/image/ab67616100005174854861dff9a24a1ed3dfdc7d",
+            "width": 320
+           }
+          ]
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "PlaylistResponseWrapper",
+       "data": {
+        "__typename": "Playlist",
+        "attributes": [],
+        "description": "",
+        "format": "",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://i.scdn.co/image/ab67616d00001e02255e131abc1410833be95673",
+             "width": null
+            }
+           ]
+          }
+         ]
+        },
+        "name": "Rick Astley | Greatest Hits",
+        "ownerV2": {
+         "__typename": "UserResponseWrapper",
+         "data": {
+          "__typename": "User",
+          "avatar": null,
+          "name": "Listener One",
+          "socialHandle": null,
+          "uri": "spotify:user:listener-one",
+          "username": "listener-one"
+         }
+        },
+        "uri": "spotify:playlist:19RcUUR4b9oxhcREqD8Xoq",
+        "visualIdentity": {
+         "squareCoverImage": {
+          "__typename": "VisualIdentityImage"
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+            "width": 640
+           }
+          ]
+         },
+         "id": "6eUW0wxWtzkFdaEFsTJto6",
+         "name": "Whenever You Need Somebody",
+         "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 205533
+        },
+        "id": "00isIFJWVpXIQ8HkGICSQp",
+        "trackMediaType": "AUDIO",
+        "name": "Together Forever",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:00isIFJWVpXIQ8HkGICSQp",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": {
+          "image": {
+           "data": {
+            "__typename": "ImageV2",
+            "sources": [
+             {
+              "maxHeight": 360,
+              "maxWidth": 640,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000052b6a9bdac898b260322e434fe29"
+             },
+             {
+              "maxHeight": 720,
+              "maxWidth": 1280,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000053b6a9bdac898b260322e434fe29"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     }
+    ]
+   },
+   "tracksV2": {
+    "items": [
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+            "width": 640
+           }
+          ]
+         },
+         "id": "6eUW0wxWtzkFdaEFsTJto6",
+         "name": "Whenever You Need Somebody",
+         "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 213573
+        },
+        "id": "4PTG3Z6ehGkBFwjybzWkR8",
+        "trackMediaType": "AUDIO",
+        "name": "Never Gonna Give You Up",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:4PTG3Z6ehGkBFwjybzWkR8",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": {
+          "image": {
+           "data": {
+            "__typename": "ImageV2",
+            "sources": [
+             {
+              "maxHeight": 360,
+              "maxWidth": 640,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000052b6e16ba53aeaeef85f9a1f2e94"
+             },
+             {
+              "maxHeight": 720,
+              "maxWidth": 1280,
+              "url": "https://image-cdn-ak.spotifycdn.com/image/ab6742d3000053b6e16ba53aeaeef85f9a1f2e94"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+            "width": 640
+           }
+          ]
+         },
+         "id": "6eUW0wxWtzkFdaEFsTJto6",
+         "name": "Whenever You Need Somebody",
+         "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 205533
+        },
+        "id": "00isIFJWVpXIQ8HkGICSQp",
+        "trackMediaType": "AUDIO",
+        "name": "Together Forever",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:00isIFJWVpXIQ8HkGICSQp",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": {
+          "image": {
+           "data": {
+            "__typename": "ImageV2",
+            "sources": [
+             {
+              "maxHeight": 360,
+              "maxWidth": 640,
+              "url": "https://image-cdn-fa.spotifycdn.com/image/ab6742d3000052b6a9bdac898b260322e434fe29"
+             },
+             {
+              "maxHeight": 720,
+              "maxWidth": 1280,
+              "url": "https://image-cdn-fa.spotifycdn.com/image/ab6742d3000053b6a9bdac898b260322e434fe29"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0282b713e07b4bfbcd6a51b8a4",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485182b713e07b4bfbcd6a51b8a4",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27382b713e07b4bfbcd6a51b8a4",
+            "width": 640
+           }
+          ]
+         },
+         "id": "2paz2mFnKrWxGH4ME0b8nG",
+         "name": "Free",
+         "uri": "spotify:album:2paz2mFnKrWxGH4ME0b8nG",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 291800
+        },
+        "id": "0WDBs60pTRESRkt7FsMmoQ",
+        "trackMediaType": "AUDIO",
+        "name": "Cry for Help",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:0WDBs60pTRESRkt7FsMmoQ",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": {
+          "image": {
+           "data": {
+            "__typename": "ImageV2",
+            "sources": [
+             {
+              "maxHeight": 360,
+              "maxWidth": 640,
+              "url": "https://image-cdn-fa.spotifycdn.com/image/ab6742d3000052b697d8892488f8cdc2e494e271"
+             },
+             {
+              "maxHeight": 720,
+              "maxWidth": 1280,
+              "url": "https://image-cdn-fa.spotifycdn.com/image/ab6742d3000053b697d8892488f8cdc2e494e271"
+             }
+            ]
+           }
+          }
+         }
+        }
+       }
+      },
+      "matchedFields": []
+     },
+     {
+      "item": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e023a67639779ccabd632e1a80e",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d000048513a67639779ccabd632e1a80e",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b2733a67639779ccabd632e1a80e",
+            "width": 640
+           }
+          ]
+         },
+         "id": "4C4LvbYS0pxXLW5sGD9EK5",
+         "name": "Whenever You Need Somebody (Deluxe Edition - 2022 Remaster)",
+         "uri": "spotify:album:4C4LvbYS0pxXLW5sGD9EK5",
+         "visualIdentity": {
+          "squareCoverImage": {
+           "__typename": "VisualIdentityImage"
+          }
+         }
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "duration": {
+         "totalMilliseconds": 347426
+        },
+        "id": "5AErEepoomKZK54EWm5i9a",
+        "trackMediaType": "AUDIO",
+        "name": "Never Gonna Give You Up - Cake Mix",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "uri": "spotify:track:5AErEepoomKZK54EWm5i9a",
+        "visualIdentity": {
+         "sixteenByNineCoverImage": null
+        }
+       }
+      },
+      "matchedFields": []
+     }
+    ],
+    "totalCount": 15
+   }
+  }
+ },
+ "getAlbum": {
+  "albumUnion": {
+   "__typename": "Album",
+   "courtesyLine": "",
+   "date": {
+    "isoString": "1987-11-16T00:00:00Z",
+    "precision": "DAY"
+   },
+   "isPreRelease": false,
+   "label": "BMG Rights Management (UK) Ltd.",
+   "name": "Whenever You Need Somebody",
+   "playability": {
+    "playable": true,
+    "reason": "PLAYABLE"
+   },
+   "preReleaseEndDateTime": null,
+   "saved": false,
+   "tracksV2": {
+    "items": [
+     {
+      "track": {
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "contentRating": {
+        "label": "NONE"
+       },
+       "discNumber": 1,
+       "duration": {
+        "totalMilliseconds": 213573
+       },
+       "mediaType": "AUDIO",
+       "name": "Never Gonna Give You Up",
+       "playability": {
+        "playable": true
+       },
+       "playcount": "1216097505",
+       "relinkingInformation": null,
+       "saved": false,
+       "trackNumber": 1,
+       "uri": "spotify:track:4PTG3Z6ehGkBFwjybzWkR8"
+      },
+      "uid": "c20d5b537f76644036e8"
+     },
+     {
+      "track": {
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "contentRating": {
+        "label": "NONE"
+       },
+       "discNumber": 1,
+       "duration": {
+        "totalMilliseconds": 233666
+       },
+       "mediaType": "AUDIO",
+       "name": "Whenever You Need Somebody",
+       "playability": {
+        "playable": true
+       },
+       "playcount": "24879077",
+       "relinkingInformation": null,
+       "saved": false,
+       "trackNumber": 2,
+       "uri": "spotify:track:3X4r1d2VDYjgPYjAEjbEM7"
+      },
+      "uid": "4455e32339f013edc1e6"
+     },
+     {
+      "track": {
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "contentRating": {
+        "label": "NONE"
+       },
+       "discNumber": 1,
+       "duration": {
+        "totalMilliseconds": 205533
+       },
+       "mediaType": "AUDIO",
+       "name": "Together Forever",
+       "playability": {
+        "playable": true
+       },
+       "playcount": "222604274",
+       "relinkingInformation": null,
+       "saved": false,
+       "trackNumber": 3,
+       "uri": "spotify:track:00isIFJWVpXIQ8HkGICSQp"
+      },
+      "uid": "3894e1344c388f33db92"
+     },
+     {
+      "track": {
+       "artists": {
+        "items": [
+         {
+          "profile": {
+           "name": "Rick Astley"
+          },
+          "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+         }
+        ]
+       },
+       "contentRating": {
+        "label": "NONE"
+       },
+       "discNumber": 1,
+       "duration": {
+        "totalMilliseconds": 220826
+       },
+       "mediaType": "AUDIO",
+       "name": "It Would Take a Strong Strong Man",
+       "playability": {
+        "playable": true
+       },
+       "playcount": "8832765",
+       "relinkingInformation": null,
+       "saved": false,
+       "trackNumber": 4,
+       "uri": "spotify:track:29K9hk3LXfbg12O2tH355c"
+      },
+      "uid": "87cd81cebe5cb62cd2f7"
+     }
+    ],
+    "totalCount": 10
+   },
+   "type": "SINGLE",
+   "uri": "spotify:album:6eUW0wxWtzkFdaEFsTJto6",
+   "visualIdentity": {
+    "squareCoverImage": {
+     "__typename": "VisualIdentityImage"
+    }
+   },
+   "artists": {
+    "items": [
+     {
+      "id": "0gxyHStUsqpMadRV0Di1Qt",
+      "profile": {
+       "name": "Rick Astley"
+      },
+      "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt",
+      "visuals": {
+       "avatarImage": {
+        "sources": [
+         {
+          "height": 640,
+          "url": "https://i.scdn.co/image/ab6761610000e5eb854861dff9a24a1ed3dfdc7d",
+          "width": 640
+         },
+         {
+          "height": 160,
+          "url": "https://i.scdn.co/image/ab6761610000f178854861dff9a24a1ed3dfdc7d",
+          "width": 160
+         },
+         {
+          "height": 320,
+          "url": "https://i.scdn.co/image/ab67616100005174854861dff9a24a1ed3dfdc7d",
+          "width": 320
+         }
+        ]
+       }
+      }
+     }
+    ],
+    "totalCount": 1
+   },
+   "coverArt": {
+    "sources": [
+     {
+      "height": 300,
+      "url": "https://i.scdn.co/image/ab67616d00001e0215ebbedaacef61af244262a8",
+      "width": 300
+     },
+     {
+      "height": 64,
+      "url": "https://i.scdn.co/image/ab67616d0000485115ebbedaacef61af244262a8",
+      "width": 64
+     },
+     {
+      "height": 640,
+      "url": "https://i.scdn.co/image/ab67616d0000b27315ebbedaacef61af244262a8",
+      "width": 640
+     }
+    ]
+   },
+   "discs": {
+    "items": [
+     {
+      "number": 1,
+      "tracks": {
+       "totalCount": 10
+      }
+     }
+    ],
+    "totalCount": 1
+   },
+   "releases": {
+    "items": [],
+    "totalCount": 0
+   }
+  },
+  "meV2": {
+   "ianaTimezoneId": "America/Argentina/Buenos_Aires"
+  }
+ },
+ "queryArtistOverview": {
+  "artistUnion": {
+   "__typename": "Artist",
+   "discography": {
+    "albums": {
+     "items": [
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e0202f0b93ecab5bad9a8224b40",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d0000485102f0b93ecab5bad9a8224b40",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b27302f0b93ecab5bad9a8224b40",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 15,
+           "month": 6,
+           "precision": "DAY",
+           "year": 2026
+          },
+          "id": "2WlZ6L68eq4Wy7QUSI2ffK",
+          "label": "BMG Rights Management GmbH",
+          "name": "50 (10th Anniversary Deluxe Edition)",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 15
+          },
+          "type": "ALBUM",
+          "uri": "spotify:album:2WlZ6L68eq4Wy7QUSI2ffK"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e029b6b16d986a7eebb6e877957",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d000048519b6b16d986a7eebb6e877957",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b2739b6b16d986a7eebb6e877957",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 30,
+           "month": 8,
+           "precision": "DAY",
+           "year": 2024
+          },
+          "id": "2bMMC4fA3rqBgiuMxduxmq",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Free (Deluxe Edition - 2024 Remaster)",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 29
+          },
+          "type": "ALBUM",
+          "uri": "spotify:album:2bMMC4fA3rqBgiuMxduxmq"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e020c713d7a1f4c90fd1a29681e",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d000048510c713d7a1f4c90fd1a29681e",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b2730c713d7a1f4c90fd1a29681e",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 30,
+           "month": 8,
+           "precision": "DAY",
+           "year": 2024
+          },
+          "id": "5vIhE61ppC6YyGaM5S4yJD",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Free (2024 Remaster)",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 11
+          },
+          "type": "ALBUM",
+          "uri": "spotify:album:5vIhE61ppC6YyGaM5S4yJD"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e02261f374a604fecf8e629b8c9",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d00004851261f374a604fecf8e629b8c9",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b273261f374a604fecf8e629b8c9",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 13,
+           "month": 10,
+           "precision": "DAY",
+           "year": 2023
+          },
+          "id": "5sDuophQhwHGXQwGzxJSsg",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Are We There Yet?",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 12
+          },
+          "type": "ALBUM",
+          "uri": "spotify:album:5sDuophQhwHGXQwGzxJSsg"
+         }
+        ]
+       }
+      }
+     ],
+     "totalCount": 12
+    },
+    "compilations": {
+     "items": [
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e02ad292ed19701d9f5c8cf71b6",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d00004851ad292ed19701d9f5c8cf71b6",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b273ad292ed19701d9f5c8cf71b6",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 29,
+           "month": 12,
+           "precision": "DAY",
+           "year": 2019
+          },
+          "id": "6CWdaSQN5rsdDkOrhFcZ0E",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "The Best of Me",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 31
+          },
+          "type": "COMPILATION",
+          "uri": "spotify:album:6CWdaSQN5rsdDkOrhFcZ0E"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e0216c0ed5eb538f35bc19eead4",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d0000485116c0ed5eb538f35bc19eead4",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b27316c0ed5eb538f35bc19eead4",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 29,
+           "month": 12,
+           "precision": "DAY",
+           "year": 2019
+          },
+          "id": "6C55u1I4oqut6X97zIh8m4",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "The Best Of Me: Never Edition",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 38
+          },
+          "type": "COMPILATION",
+          "uri": "spotify:album:6C55u1I4oqut6X97zIh8m4"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e02045a898e246703046c36fe3f",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d00004851045a898e246703046c36fe3f",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b273045a898e246703046c36fe3f",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 7,
+           "month": 12,
+           "precision": "DAY",
+           "year": 2002
+          },
+          "id": "5PHoa5MzLs6pJ3mPIfjftC",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "3 Originals",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 31
+          },
+          "type": "COMPILATION",
+          "uri": "spotify:album:5PHoa5MzLs6pJ3mPIfjftC"
+         }
+        ]
+       }
+      }
+     ],
+     "totalCount": 3
+    },
+    "singles": {
+     "items": [
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e02fe8a8d62b127592ff546d9c8",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d00004851fe8a8d62b127592ff546d9c8",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b273fe8a8d62b127592ff546d9c8",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 10,
+           "month": 4,
+           "precision": "DAY",
+           "year": 2026
+          },
+          "id": "0xOvvd9BQwlhJTnKfgB2zz",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Raindrops",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 2
+          },
+          "type": "SINGLE",
+          "uri": "spotify:album:0xOvvd9BQwlhJTnKfgB2zz"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e028f59c9c01c3ce2aef9c29f56",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d000048518f59c9c01c3ce2aef9c29f56",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b2738f59c9c01c3ce2aef9c29f56",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 6,
+           "month": 2,
+           "precision": "DAY",
+           "year": 2026
+          },
+          "id": "5U0RVHlHR4ywoPiOxosTgv",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Waiting On You",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 1
+          },
+          "type": "SINGLE",
+          "uri": "spotify:album:5U0RVHlHR4ywoPiOxosTgv"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e022714b6117dd415b230d97b61",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d000048512714b6117dd415b230d97b61",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b2732714b6117dd415b230d97b61",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 24,
+           "month": 10,
+           "precision": "DAY",
+           "year": 2025
+          },
+          "id": "0SLhHKNpL2ZjDgfVRtV6xw",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Covers",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 6
+          },
+          "type": "EP",
+          "uri": "spotify:album:0SLhHKNpL2ZjDgfVRtV6xw"
+         }
+        ]
+       }
+      },
+      {
+       "releases": {
+        "items": [
+         {
+          "coverArt": {
+           "sources": [
+            {
+             "height": 300,
+             "url": "https://i.scdn.co/image/ab67616d00001e027051d8bfadd7bf404bd8c715",
+             "width": 300
+            },
+            {
+             "height": 64,
+             "url": "https://i.scdn.co/image/ab67616d000048517051d8bfadd7bf404bd8c715",
+             "width": 64
+            },
+            {
+             "height": 640,
+             "url": "https://i.scdn.co/image/ab67616d0000b2737051d8bfadd7bf404bd8c715",
+             "width": 640
+            }
+           ]
+          },
+          "date": {
+           "day": 19,
+           "month": 9,
+           "precision": "DAY",
+           "year": 2025
+          },
+          "id": "2BLWIU0uwkoH48QxVkgnlz",
+          "label": "BMG Rights Management (UK) Ltd.",
+          "name": "Ballads",
+          "playability": {
+           "playable": true,
+           "reason": "PLAYABLE"
+          },
+          "tracks": {
+           "totalCount": 6
+          },
+          "type": "EP",
+          "uri": "spotify:album:2BLWIU0uwkoH48QxVkgnlz"
+         }
+        ]
+       }
+      }
+     ],
+     "totalCount": 43
+    },
+    "topTracks": {
+     "items": [
+      {
+       "track": {
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "url": "https://i.scdn.co/image/ab67616d00001e023a67639779ccabd632e1a80e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d000048513a67639779ccabd632e1a80e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d0000b2733a67639779ccabd632e1a80e"
+           }
+          ]
+         },
+         "uri": "spotify:album:4C4LvbYS0pxXLW5sGD9EK5"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "duration": {
+         "totalMilliseconds": 213560
+        },
+        "id": "0yNttAVwMr39qyODHNIkrY",
+        "name": "Never Gonna Give You Up - 2022 Remaster",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "1216097505",
+        "uri": "spotify:track:0yNttAVwMr39qyODHNIkrY"
+       },
+       "uid": "79af528f2397d5bdb023"
+      },
+      {
+       "track": {
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "url": "https://i.scdn.co/image/ab67616d00001e023a67639779ccabd632e1a80e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d000048513a67639779ccabd632e1a80e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d0000b2733a67639779ccabd632e1a80e"
+           }
+          ]
+         },
+         "uri": "spotify:album:4C4LvbYS0pxXLW5sGD9EK5"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "duration": {
+         "totalMilliseconds": 205573
+        },
+        "id": "0txA8cFKpWRm9qjuetgH3O",
+        "name": "Together Forever - 2022 Remaster",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "222604274",
+        "uri": "spotify:track:0txA8cFKpWRm9qjuetgH3O"
+       },
+       "uid": "14354210bc158b7eecd9"
+      },
+      {
+       "track": {
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "url": "https://i.scdn.co/image/ab67616d00001e020c713d7a1f4c90fd1a29681e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d000048510c713d7a1f4c90fd1a29681e"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d0000b2730c713d7a1f4c90fd1a29681e"
+           }
+          ]
+         },
+         "uri": "spotify:album:5vIhE61ppC6YyGaM5S4yJD"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "duration": {
+         "totalMilliseconds": 293560
+        },
+        "id": "10Erj6FHQ5uhAcbxg3gFiO",
+        "name": "Cry for Help - 2024 Remaster",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "20263686",
+        "uri": "spotify:track:10Erj6FHQ5uhAcbxg3gFiO"
+       },
+       "uid": "d7d51549fb8af3931cbb"
+      },
+      {
+       "track": {
+        "albumOfTrack": {
+         "coverArt": {
+          "sources": [
+           {
+            "url": "https://i.scdn.co/image/ab67616d00001e029b6b16d986a7eebb6e877957"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d000048519b6b16d986a7eebb6e877957"
+           },
+           {
+            "url": "https://i.scdn.co/image/ab67616d0000b2739b6b16d986a7eebb6e877957"
+           }
+          ]
+         },
+         "uri": "spotify:album:2bMMC4fA3rqBgiuMxduxmq"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Rick Astley"
+           },
+           "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "duration": {
+         "totalMilliseconds": 259733
+        },
+        "id": "5SmA539btynYIuTdSe8rzP",
+        "name": "Cry for Help - Single Version",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "41774746",
+        "uri": "spotify:track:5SmA539btynYIuTdSe8rzP"
+       },
+       "uid": "af954838296bc62467c4"
+      }
+     ]
+    }
+   },
+   "headerImage": {
+    "data": {
+     "__typename": "ImageV2",
+     "sources": [
+      {
+       "maxHeight": 640,
+       "maxWidth": 1494,
+       "url": "https://image-cdn-fa.spotifycdn.com/image/ab676186000001941c3a6e7e0cc5ec4e130bbdef"
+      },
+      {
+       "maxHeight": 1080,
+       "maxWidth": 1920,
+       "url": "https://i2o.scdn.co/image/ab676186000016671c3a6e7e0cc5ec4e130bbdef"
+      },
+      {
+       "maxHeight": 1080,
+       "maxWidth": 1920,
+       "url": "https://i2o.scdn.co/image/ab676186000016671c3a6e7e0cc5ec4e130bbdef"
+      },
+      {
+       "maxHeight": 641,
+       "maxWidth": 1495,
+       "url": "https://image-cdn-fa.spotifycdn.com/image/ab67618600009d801c3a6e7e0cc5ec4e130bbdef"
+      }
+     ]
+    }
+   },
+   "id": "0gxyHStUsqpMadRV0Di1Qt",
+   "preRelease": null,
+   "profile": {
+    "biography": {
+     "text": "It’s one of contemporary music’s most unlikely tales. At the age of 21, Rick Ast",
+     "type": "AUTOBIOGRAPHY"
+    },
+    "name": "Rick Astley",
+    "playlistsV2": {
+     "items": [
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "In celebration of the 10th anniversary of Rick Astley's album '50', relive the 50 Tour here.",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://image-cdn-ak.spotifycdn.com/image/ab67706c0000d72cb5852cc9d3dc2ce4c05d514f",
+             "width": null
+            }
+           ]
+          }
+         ]
+        },
+        "name": "50 Tour Set List",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Rick Astley"
+         }
+        },
+        "uri": "spotify:playlist:2rgXjEciA1zacD1IjVg5nV"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://image-cdn-fa.spotifycdn.com/image/ab67706c0000d72c89eac8da6a1ffa9dabe46c2a",
+             "width": null
+            }
+           ]
+          }
+         ]
+        },
+        "name": "Reflection Tour Set List",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Rick Astley"
+         }
+        },
+        "uri": "spotify:playlist:0U4ikWN8A81eO5u81hh7PD"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "The ultimate Rick Astley playlist, featuring classics Never Gonna Give You Up, T",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://image-cdn-ak.spotifycdn.com/image/ab67706c0000da84a42bc62fa953475d64de9d44",
+             "width": null
+            }
+           ]
+          }
+         ]
+        },
+        "name": "Rick Astley: The Hits Playlist",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Rick Astley"
+         }
+        },
+        "uri": "spotify:playlist:32O0SSXDNWDrMievPkV0Im"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "To celebrate the release of Rick Astley's autobiography, ‘<a href=\"https://open.",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://image-cdn-ak.spotifycdn.com/image/ab67706c0000da84433d70abedc265b1ec3c4b71",
+             "width": null
+            }
+           ]
+          }
+         ]
+        },
+        "name": "Never: The Playlist",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Rick Astley"
+         }
+        },
+        "uri": "spotify:playlist:3Uh2s600moknzbNLQSF6ka"
+       }
+      }
+     ],
+     "totalCount": 5
+    }
+   },
+   "relatedContent": {
+    "featuringV2": {
+     "items": [
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "Los temas imprescindibles, todos en una playlist.",
+        "id": "37i9dQZF1DZ06evO05tE88",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/thisisv3/0gxyHStUsqpMadRV0Di1Qt/es",
+             "width": null
+            }
+           ]
+          }
+         ],
+         "totalCount": 1
+        },
+        "name": "This Is Rick Astley",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Spotify"
+         }
+        },
+        "uri": "spotify:playlist:37i9dQZF1DZ06evO05tE88"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "Canciones para viajar en el tiempo.",
+        "id": "37i9dQZF1DX5TIblitsZ5x",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://i.scdn.co/image/ab67706f0000000277562fee9499ee905e84325c",
+             "width": null
+            }
+           ]
+          }
+         ],
+         "totalCount": 1
+        },
+        "name": "MÚSICA DE LOS 80 Y LOS 90",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Spotify"
+         }
+        },
+        "uri": "spotify:playlist:37i9dQZF1DX5TIblitsZ5x"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "The biggest party hits of the 1980s.",
+        "id": "37i9dQZF1DX6xnkAwJX7tn",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://i.scdn.co/image/ab67706f000000028e6b9a53f7c37210a843ab0a",
+             "width": null
+            }
+           ]
+          }
+         ],
+         "totalCount": 1
+        },
+        "name": "80s Party",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Spotify"
+         }
+        },
+        "uri": "spotify:playlist:37i9dQZF1DX6xnkAwJX7tn"
+       }
+      },
+      {
+       "data": {
+        "__typename": "Playlist",
+        "description": "Éxitos de todos los tiempos musicalizan tu cocina.",
+        "id": "37i9dQZF1DWZypDDXfbyfI",
+        "images": {
+         "items": [
+          {
+           "sources": [
+            {
+             "height": null,
+             "url": "https://i.scdn.co/image/ab67706f000000027271b7ad5ea0adef59f2b2c7",
+             "width": null
+            }
+           ]
+          }
+         ],
+         "totalCount": 1
+        },
+        "name": "Cocina de clásicos",
+        "ownerV2": {
+         "data": {
+          "__typename": "User",
+          "name": "Spotify"
+         }
+        },
+        "uri": "spotify:playlist:37i9dQZF1DWZypDDXfbyfI"
+       }
+      }
+     ],
+     "totalCount": 6
+    },
+    "relatedArtists": {
+     "items": [
+      {
+       "id": "6kz53iCdBSqhQCZ21CoLcc",
+       "profile": {
+        "name": "Culture Club"
+       },
+       "uri": "spotify:artist:6kz53iCdBSqhQCZ21CoLcc",
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb373b4aa8b6b5ca058a67307f",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178373b4aa8b6b5ca058a67307f",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174373b4aa8b6b5ca058a67307f",
+           "width": 320
+          }
+         ]
+        }
+       }
+      },
+      {
+       "id": "0NKDgy9j66h3DLnN8qu1bB",
+       "profile": {
+        "name": "Eurythmics"
+       },
+       "uri": "spotify:artist:0NKDgy9j66h3DLnN8qu1bB",
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb145a01fb993c3088fe6ac5e7",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178145a01fb993c3088fe6ac5e7",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174145a01fb993c3088fe6ac5e7",
+           "width": 320
+          }
+         ]
+        }
+       }
+      },
+      {
+       "id": "2jzc5TC5TVFLXQlBNiIUzE",
+       "profile": {
+        "name": "a-ha"
+       },
+       "uri": "spotify:artist:2jzc5TC5TVFLXQlBNiIUzE",
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5eb294570977675d1359d07ce2c",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178294570977675d1359d07ce2c",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174294570977675d1359d07ce2c",
+           "width": 320
+          }
+         ]
+        }
+       }
+      },
+      {
+       "id": "7gcCQIlkkfbul5Mt0jBQkg",
+       "profile": {
+        "name": "Dave Stewart"
+       },
+       "uri": "spotify:artist:7gcCQIlkkfbul5Mt0jBQkg",
+       "visuals": {
+        "avatarImage": {
+         "sources": [
+          {
+           "height": 640,
+           "url": "https://i.scdn.co/image/ab6761610000e5ebec0e456033eeca1d9f9a6614",
+           "width": 640
+          },
+          {
+           "height": 160,
+           "url": "https://i.scdn.co/image/ab6761610000f178ec0e456033eeca1d9f9a6614",
+           "width": 160
+          },
+          {
+           "height": 320,
+           "url": "https://i.scdn.co/image/ab67616100005174ec0e456033eeca1d9f9a6614",
+           "width": 320
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "totalCount": 40
+    }
+   },
+   "saved": false,
+   "stats": {
+    "followers": 1653031,
+    "monthlyListeners": 7161768,
+    "worldRank": 0
+   },
+   "uri": "spotify:artist:0gxyHStUsqpMadRV0Di1Qt",
+   "visualIdentity": {
+    "wideFullBleedImage": {
+     "__typename": "VisualIdentityImage"
+    }
+   },
+   "visuals": {
+    "avatarImage": {
+     "sources": [
+      {
+       "height": 640,
+       "url": "https://i.scdn.co/image/ab6761610000e5eb854861dff9a24a1ed3dfdc7d",
+       "width": 640
+      },
+      {
+       "height": 160,
+       "url": "https://i.scdn.co/image/ab6761610000f178854861dff9a24a1ed3dfdc7d",
+       "width": 160
+      },
+      {
+       "height": 320,
+       "url": "https://i.scdn.co/image/ab67616100005174854861dff9a24a1ed3dfdc7d",
+       "width": 320
+      }
+     ]
+    },
+    "gallery": {
+     "items": [
+      {
+       "sources": [
+        {
+         "height": 640,
+         "url": "https://i.scdn.co/image/ab6761670000ecd4aa3dfc611956e0cefd014e13",
+         "width": 640
+        }
+       ]
+      },
+      {
+       "sources": [
+        {
+         "height": 640,
+         "url": "https://i.scdn.co/image/ab6761670000ecd4ddf68e66cc67908f3a91e2e1",
+         "width": 640
+        }
+       ]
+      },
+      {
+       "sources": [
+        {
+         "height": 640,
+         "url": "https://i.scdn.co/image/ab6761670000ecd4d83442db41398a1dd8029d43",
+         "width": 640
+        }
+       ]
+      },
+      {
+       "sources": [
+        {
+         "height": 640,
+         "url": "https://i.scdn.co/image/ab6761670000ecd47baf769d2a4dca5c34c59b2f",
+         "width": 640
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ },
+ "fetchPlaylist": {
+  "playlistV2": {
+   "__typename": "Playlist",
+   "content": {
+    "__typename": "PlaylistItemsPage",
+    "items": [
+     {
+      "addedAt": {
+       "isoString": "2026-11-06T05:02:41.791Z"
+      },
+      "addedBy": null,
+      "attributes": [
+       {
+        "key": "decision_id",
+        "value": "ssp~066347694dd99ac5e402403011cb43a82e1b"
+       }
+      ],
+      "itemV2": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Ashe"
+            },
+            "uri": "spotify:artist:6P5NO5hzJbuOqSdyPB7SJM"
+           }
+          ]
+         },
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e020893a0c33fd4b8497b0ef2f6",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d000048510893a0c33fd4b8497b0ef2f6",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b2730893a0c33fd4b8497b0ef2f6",
+            "width": 640
+           }
+          ]
+         },
+         "date": {
+          "isoString": "2026-08-07T00:00:00Z",
+          "precision": "DAY"
+         },
+         "name": "Stop The Wedding!",
+         "uri": "spotify:album:4dem9qxmFf4RD6fqoCH6wc"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Ashe"
+           },
+           "uri": "spotify:artist:6P5NO5hzJbuOqSdyPB7SJM"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "trackDuration": {
+         "totalMilliseconds": 198840
+        },
+        "mediaType": "AUDIO",
+        "name": "Stop The Wedding!",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "387635824",
+        "playlistAudioAttributes": {
+         "bpm": 134.0540008544922,
+         "key": {
+          "camelotKey": {
+           "color": "#04ebeb",
+           "value": "12B"
+          },
+          "key": "E",
+          "mode": "MODE_MAJOR"
+         }
+        },
+        "trackNumber": 1,
+        "uri": "spotify:track:3zOYmiNOuyDL0ClxJcEJ0T"
+       }
+      },
+      "uid": "654e44597543482f767755"
+     },
+     {
+      "addedAt": {
+       "isoString": "2026-11-06T05:02:41.791Z"
+      },
+      "addedBy": null,
+      "attributes": [
+       {
+        "key": "decision_id",
+        "value": "ssp~066347694dd99ac5e402403011cb43a82e1b"
+       }
+      ],
+      "itemV2": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "Tate McRae"
+            },
+            "uri": "spotify:artist:45dkTj5sMRSjrmBSBeiHym"
+           }
+          ]
+         },
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e02f2d3185e46b03c243f60ce53",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d00004851f2d3185e46b03c243f60ce53",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b273f2d3185e46b03c243f60ce53",
+            "width": 640
+           }
+          ]
+         },
+         "date": {
+          "isoString": "2026-10-15T00:00:00Z",
+          "precision": "DAY"
+         },
+         "name": "Housewife",
+         "uri": "spotify:album:6JvmSyocXef7RZDZFaymNl"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "Tate McRae"
+           },
+           "uri": "spotify:artist:45dkTj5sMRSjrmBSBeiHym"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "trackDuration": {
+         "totalMilliseconds": 208810
+        },
+        "mediaType": "AUDIO",
+        "name": "Housewife",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "306272014",
+        "playlistAudioAttributes": {
+         "bpm": 132.98899841308594,
+         "key": {
+          "camelotKey": {
+           "color": "#55f2d8",
+           "value": "1A"
+          },
+          "key": "G#",
+          "mode": "MODE_MINOR"
+         }
+        },
+        "trackNumber": 1,
+        "uri": "spotify:track:2sFepQNyl1WjpROruP8bJ0"
+       }
+      },
+      "uid": "33345a6b58796e51557934"
+     },
+     {
+      "addedAt": {
+       "isoString": "2026-11-06T05:02:41.791Z"
+      },
+      "addedBy": null,
+      "attributes": [
+       {
+        "key": "decision_id",
+        "value": "ssp~066347694dd99ac5e402403011cb43a82e1b"
+       }
+      ],
+      "itemV2": {
+       "__typename": "TrackResponseWrapper",
+       "data": {
+        "__typename": "Track",
+        "albumOfTrack": {
+         "artists": {
+          "items": [
+           {
+            "profile": {
+             "name": "KAROL G"
+            },
+            "uri": "spotify:artist:790FomKkXshlbRYZFtlgla"
+           }
+          ]
+         },
+         "coverArt": {
+          "sources": [
+           {
+            "height": 300,
+            "url": "https://i.scdn.co/image/ab67616d00001e0221deb742375f88edfb2e7368",
+            "width": 300
+           },
+           {
+            "height": 64,
+            "url": "https://i.scdn.co/image/ab67616d0000485121deb742375f88edfb2e7368",
+            "width": 64
+           },
+           {
+            "height": 640,
+            "url": "https://i.scdn.co/image/ab67616d0000b27321deb742375f88edfb2e7368",
+            "width": 640
+           }
+          ]
+         },
+         "date": {
+          "isoString": "2026-08-07T00:00:00Z",
+          "precision": "DAY"
+         },
+         "name": "NO ME ARREPIENTO DE SENTIR TANTO",
+         "uri": "spotify:album:7a0lnWtCz0eW15WsWu3dHQ"
+        },
+        "artists": {
+         "items": [
+          {
+           "profile": {
+            "name": "KAROL G"
+           },
+           "uri": "spotify:artist:790FomKkXshlbRYZFtlgla"
+          },
+          {
+           "profile": {
+            "name": "Judeline"
+           },
+           "uri": "spotify:artist:1H6X7yhnXZg73f9bssaj1Q"
+          },
+          {
+           "profile": {
+            "name": "rusowsky"
+           },
+           "uri": "spotify:artist:1XEVu7gdRFfzEFqsPrancH"
+          }
+         ]
+        },
+        "contentRating": {
+         "label": "NONE"
+        },
+        "discNumber": 1,
+        "trackDuration": {
+         "totalMilliseconds": 225834
+        },
+        "mediaType": "AUDIO",
+        "name": "BbY WOW",
+        "playability": {
+         "playable": true,
+         "reason": "PLAYABLE"
+        },
+        "playcount": "641430053",
+        "playlistAudioAttributes": {
+         "bpm": 60.01599884033203,
+         "key": {
+          "camelotKey": {
+           "color": "#beceff",
+           "value": "10A"
+          },
+          "key": "B",
+          "mode": "MODE_MINOR"
+         }
+        },
+        "trackNumber": 11,
+        "uri": "spotify:track:3h5T5JypYU7huFiVYhv1dr"
+       }
+      },
+      "uid": "526e6338483751544d4338"
+     }
+    ],
+    "pagingInfo": {
+     "limit": 3,
+     "offset": 0
+    },
+    "totalCount": 50,
+    "truncated": false
+   },
+   "abuseReportingEnabled": false,
+   "attributes": [
+    {
+     "key": "uri",
+     "value": "spotify:user:spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
+    },
+    {
+     "key": "status",
+     "value": "PUBLISHED"
+    },
+    {
+     "key": "isAlgotorial",
+     "value": "false"
+    },
+    {
+     "key": "editorial_profile",
+     "value": "true"
+    }
+   ],
+   "basePermission": "VIEWER",
+   "currentUserCapabilities": {
+    "canAbuseReport": true,
+    "canAdministratePermissions": false,
+    "canCancelMembership": false,
+    "canEditItems": false,
+    "canEditMetadata": false,
+    "canMixPlaylist": false,
+    "canView": true
+   },
+   "description": "The hottest 50. Cover: ASHE",
+   "followers": 33385847,
+   "following": false,
+   "format": "format-shows-shuffle",
+   "images": {
+    "items": [
+     {
+      "sources": [
+       {
+        "height": null,
+        "url": "https://i.scdn.co/image/ab67706f00000002cfa356453951f3504f0e4f41",
+        "width": null
+       }
+      ]
+     }
+    ]
+   },
+   "name": "Today’s Top Hits",
+   "ownerV2": {
+    "data": {
+     "__typename": "User",
+     "avatar": {
+      "sources": [
+       {
+        "height": 64,
+        "url": "https://i.scdn.co/image/ab67757000003b8255c25988a6ac314394d3fbf5",
+        "width": 64
+       },
+       {
+        "height": 300,
+        "url": "https://i.scdn.co/image/ab6775700000ee8555c25988a6ac314394d3fbf5",
+        "width": 300
+       }
+      ]
+     },
+     "name": "Spotify",
+     "socialHandle": null,
+     "uri": "spotify:user:spotify",
+     "username": "spotify"
+    }
+   },
+   "revisionId": "AAAAABQQQCJSLK/LtB45VPgvtwag1cXg",
+   "uri": "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
+   "visualIdentity": {
+    "squareCoverImage": {
+     "__typename": "VisualIdentityImage"
+    }
+   }
+  }
+ }
+}

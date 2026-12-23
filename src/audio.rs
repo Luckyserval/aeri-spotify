@@ -2300,7 +2300,8 @@ fn run(
                 current = generation;
                 // (A seek still on its way was for the song before.)
                 seek_done = seek_seq;
-                seekable = !at.is_zero();
+                // (A Spotify song's player seeks by itself: see `soloist`.)
+                seekable = !at.is_zero() || s.is_spotify();
                 // A new slot: a seek still being built for the last song keeps the old one.
                 prepared_seek = start_prepared_seek(&s, seekable);
                 ending_sent = false;
@@ -2373,7 +2374,7 @@ fn run(
                 speed = q.speed;
                 position_start = Duration::ZERO;
                 norm = q.norm;
-                seekable = false;
+                seekable = q.shared.is_spotify();
                 prepared_seek = start_prepared_seek(&q.shared, false);
                 quiet_from = None;
                 tail = None;
@@ -2989,8 +2990,21 @@ fn run(
                 }
             }
         }
+        // Spotify's own player plays its songs (`soloist`), the engine only silence.
+        let spotify = if current == 0 { None } else { shared.as_ref().and_then(|s| Some((s, s.spotify_song()?))) };
+        crate::soloist::follow(spotify.map(|(s, song)| crate::soloist::Wanted {
+            generation: current,
+            uri: song.uri.clone(),
+            play: song.play.clone(),
+            shared: s.clone(),
+            seek: seek_done,
+            from: position_start,
+            playing: !player.is_paused() && pause_at.is_none(),
+            volume: (f32::from_bits(status.volume.load(Ordering::Relaxed)) * sleep_vol * 100.0).round().clamp(0.0, 100.0) as u8,
+        }));
+        let spotify = spotify.is_some();
         if current != 0 {
-            let pos = song_pos(&song_ms);
+            let pos = if spotify { crate::soloist::position(current, seek_done).unwrap_or(position_start) } else { song_pos(&song_ms) };
             status.count_listened(current, pos, &mut listened_at);
             let published = if status.cast_clock.load(Ordering::Relaxed) {
                 rewind.unwrap_or_else(|| status.heard_position(pos, position_start))
@@ -3005,7 +3019,7 @@ fn run(
             // podcast feed's file: the ads its host puts in make it run longer than YouTube
             // Music's length, so it plays to its real end.
             let crossfade = Duration::from_millis(status.crossfade_ms.load(Ordering::Relaxed) as u64).mul_f32(speed.get());
-            let fades = !crossfade.is_zero() && shared.as_ref().is_some_and(|s| s.error().is_none() && !s.feed);
+            let fades = !spotify && !crossfade.is_zero() && shared.as_ref().is_some_and(|s| s.error().is_none() && !s.feed);
             // Where its music ends is looked for a while before, once it's all here: a
             // second decoder then never waits on (or steers) the download. (Long mixes,
             // never kept whole, end as before.)
@@ -3042,6 +3056,7 @@ fn run(
             // Stage the next song's decoder ahead of the end so it chains sample-accurately.
             let stage_before = GAPLESS_STAGE_BEFORE.mul_f32(speed.get());
             if !prepare_sent
+                && !spotify
                 && queued.is_none()
                 && crossfade.is_zero()
                 && status.gapless.load(Ordering::Relaxed)
@@ -3060,6 +3075,7 @@ fn run(
             // are still catching up to it), nor while a seek is on its way.
             let next_started = queued.as_ref().is_some_and(|q| q.started.load(Ordering::Acquire));
             if status.skip_silence.load(Ordering::Relaxed)
+                && !spotify
                 && !status.hushed.load(Ordering::Relaxed)
                 && !next_started
                 && !seek_busy.load(Ordering::Acquire)
@@ -3083,7 +3099,7 @@ fn run(
                 clear_queued(&mut queued, &mut prepare_sent, true);
                 // A failed download ends the decoder early: that's not the song ending.
                 let event = match shared.as_ref().and_then(|s| s.failure()) {
-                    Some(failure) => AudioEvent::Interrupted { generation: current, at: song_pos(&song_ms), failure },
+                    Some(failure) => AudioEvent::Interrupted { generation: current, at: pos, failure },
                     None => AudioEvent::Finished { generation: current },
                 };
                 let _ = events.send(event);

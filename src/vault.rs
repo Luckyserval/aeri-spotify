@@ -326,6 +326,24 @@ pub fn delete(name: &str, data_dir: &Path) {
 
 #[cfg(all(test, windows))]
 mod tests {
+    /// The data folder moved: what was kept for `VAULT_FROM` is kept for `VAULT_TO` too.
+    #[test]
+    #[ignore = "copies this computer's saved sign-ins"]
+    fn copy_sign_ins_to_a_moved_folder() {
+        let dir = |v: &str| std::path::PathBuf::from(std::env::var(v).unwrap());
+        let (from, to) = (dir("VAULT_FROM"), dir("VAULT_TO"));
+        assert!(from.is_dir() && to.is_dir());
+        for name in std::env::var("VAULT_NAMES").unwrap().split(',') {
+            let Some(secret) = super::get(name, &from) else {
+                println!("{name}: nothing kept");
+                continue;
+            };
+            super::set(name, &to, &secret).unwrap();
+            assert!(super::get(name, &to) == Some(secret), "{name}");
+            println!("{name}: copied");
+        }
+    }
+
     #[test]
     fn round_trip_across_chunks() {
         let key = &format!("ytm-rs vault test {}", std::process::id());

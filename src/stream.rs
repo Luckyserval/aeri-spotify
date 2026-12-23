@@ -214,6 +214,8 @@ pub struct Shared {
     /// A source's DASH stream (`own`, with `segments`): what its init segment says of it.
     /// Without this, `segments` are YouTube's HLS.
     fragments: Option<Arc<crate::dash::Track>>,
+    /// A Spotify song: it has no blocks, as librespot fetches it for each decoder.
+    spotify: Option<crate::spotify::Song>,
     /// Flips to true once the download task has stopped (complete, failed or cancelled).
     done: tokio::sync::watch::Sender<bool>,
     /// Wakes waiting workers: `limit` lifted, a reader moved or left, or stopped.
@@ -264,6 +266,27 @@ impl Shared {
         Self::build(starts.len(), 0, false, length.as_millis() as u64, None, false, false, true, Some(starts.into()), Some(track), head_only)
     }
 
+    /// A Spotify song. Its length is told by the first decoder opened over it.
+    pub fn spotify(song: crate::spotify::Song) -> Arc<Self> {
+        let mut shared = Self::build(0, 0, false, 0, None, false, false, false, None, None, false);
+        Arc::get_mut(&mut shared).expect("not shared yet").spotify = Some(song);
+        shared.done.send_replace(true);
+        shared
+    }
+
+    pub fn spotify_song(&self) -> Option<&crate::spotify::Song> {
+        self.spotify.as_ref()
+    }
+
+    pub fn is_spotify(&self) -> bool {
+        self.spotify.is_some()
+    }
+
+    /// Stops the song as a download that fails for good does.
+    pub fn give_up(&self, why: &str) {
+        self.fail(why.into(), false, true);
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn build(n: usize, total: u64, windowed: bool, duration_ms: u64, loudness_db: Option<f32>, opus: bool, feed: bool, own: bool, segments: Option<Arc<[f64]>>, fragments: Option<Arc<crate::dash::Track>>, head_only: bool) -> Arc<Self> {
         let limit = if head_only { HEAD_BLOCKS.min(n) } else { n };
@@ -308,6 +331,7 @@ impl Shared {
             from: std::sync::OnceLock::new(),
             segments,
             fragments,
+            spotify: None,
             done: tokio::sync::watch::Sender::new(false),
             changed: tokio::sync::Notify::new(),
             failed: Arc::new(std::sync::atomic::AtomicBool::new(false)),
@@ -427,6 +451,9 @@ impl Shared {
 
     /// The whole file, once every block has arrived (a download nobody's reading).
     pub fn bytes(&self) -> Option<Vec<u8>> {
+        if self.is_spotify() {
+            return None;
+        }
         let inner = self.inner.lock().unwrap();
         let mut out = Vec::with_capacity(self.total as usize);
         for b in &inner.blocks {
@@ -443,6 +470,9 @@ impl Shared {
     /// How much of the song's start is in memory, unbroken: reading that far won't wait
     /// on the download. (Estimated from its bytes, outside HLS.)
     pub fn head_in_memory(&self) -> Duration {
+        if self.is_spotify() {
+            return Duration::ZERO;
+        }
         let inner = self.inner.lock().unwrap();
         let n = inner.blocks.iter().take_while(|b| b.is_some()).count();
         let secs = match &self.segments {
@@ -1445,7 +1475,7 @@ impl StreamReader {
     /// Stops the download as one that fails for good does, for audio that came and is no use
     /// (`Shared::fail`): whoever plays it hears of it the same way.
     pub fn give_up(&self, why: &str) {
-        self.shared.fail(why.into(), false, true);
+        self.shared.give_up(why);
     }
 
     /// Block `idx`, once it's here; an error if the download failed or stopped first.
@@ -1521,6 +1551,9 @@ impl Seek for StreamReader {
 /// fragment; seekable ones index every fragment first (i.e. effectively wait for the
 /// download). Opus ones are always seekable: WebM's index is at the start.
 pub fn decoder(shared: Arc<Shared>, seekable: bool) -> anyhow::Result<TrackDecoder> {
+    if let Some(song) = &shared.spotify {
+        return Ok(TrackDecoder::Spotify(Box::new(crate::spotify::SpotifySource::new(song, shared.clone()))));
+    }
     decoder_over(StreamReader::new(shared), seekable)
 }
 
@@ -1539,6 +1572,9 @@ pub enum InMemory {
 impl Shared {
     /// See `InMemory`.
     pub fn in_memory_reads(&self) -> InMemory {
+        if self.is_spotify() {
+            return InMemory::Never;
+        }
         if self.opus || self.feed || self.segments.is_some() || self.is_complete() {
             return InMemory::Now;
         }
@@ -1558,6 +1594,7 @@ impl Shared {
 /// A seekable decoder over what of `shared` is in memory, for a look at a stretch of it
 /// that's there: it never waits on the download, nor moves it (`StreamReader::in_memory`).
 pub fn decoder_in_memory(shared: Arc<Shared>) -> anyhow::Result<TrackDecoder> {
+    anyhow::ensure!(!shared.is_spotify(), "a Spotify song is only played");
     decoder_over(StreamReader::in_memory(shared), true)
 }
 
@@ -1626,6 +1663,7 @@ fn decoder_over(mut reader: StreamReader, seekable: bool) -> anyhow::Result<Trac
     // (itag 140/141, including uploads and downloads). Read `elst` from `moov` so `Mp4Trim`
     // trims both ends to exact sample boundaries.
     let head = if feed { None } else { reader.block_at(0).ok() };
+    not_vorbis(head.as_deref().unwrap_or_default())?;
     // A feed's file was called by what its address ends in, before any of it was read:
     // its start says what it is (an MP4 there holds AAC).
     if feed && let Some(kind) = reader.block_at(0).ok().as_deref().and_then(container) {
@@ -1828,9 +1866,20 @@ impl symphonia::core::io::MediaSource for Upto {
 /// How many of a file's last packets `look_file` decodes.
 const LAST_DECODED: usize = 8;
 
+/// Vorbis, in an Ogg or a WebM, isn't taken: librespot brings a decoder for it into the
+/// build, for Spotify's songs alone.
+fn not_vorbis(head: &[u8]) -> anyhow::Result<()> {
+    let start = &head[..head.len().min(4096)];
+    let has = |mark: &[u8]| start.windows(mark.len()).any(|w| w == mark);
+    let vorbis = (start.starts_with(b"OggS") && has(b"\x01vorbis")) || (start.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) && has(b"A_VORBIS"));
+    anyhow::ensure!(!vorbis, "Vorbis isn't played here");
+    Ok(())
+}
+
 /// A WAV too large for one (RF64, BW64) isn't played or kept: refused by how it starts,
 /// before a decoder that doesn't know it says so once for every part it tries.
 fn not_rf64(head: &[u8]) -> anyhow::Result<()> {
+    not_vorbis(head)?;
     anyhow::ensure!(!head.starts_with(b"RF64") && !head.starts_with(b"BW64"), "a WAV of the kind made for files over 4 GB, which isn't played here");
     Ok(())
 }
@@ -2156,6 +2205,8 @@ pub enum TrackDecoder {
     Hls(Box<crate::hls::HlsSource>),
     /// FLAC from a source's DASH segments.
     Dash(Box<crate::dash::FlacSource>),
+    /// A Spotify song, from librespot.
+    Spotify(Box<crate::spotify::SpotifySource>),
 }
 
 impl Iterator for TrackDecoder {
@@ -2167,6 +2218,7 @@ impl Iterator for TrackDecoder {
             Self::Opus(d) => d.next(),
             Self::Hls(d) => d.next(),
             Self::Dash(d) => d.next(),
+            Self::Spotify(d) => d.next(),
         }
     }
 }
@@ -2178,6 +2230,7 @@ impl rodio::Source for TrackDecoder {
             Self::Opus(d) => d.current_span_len(),
             Self::Hls(d) => d.current_span_len(),
             Self::Dash(d) => d.current_span_len(),
+            Self::Spotify(d) => d.current_span_len(),
         }
     }
     fn channels(&self) -> rodio::ChannelCount {
@@ -2186,6 +2239,7 @@ impl rodio::Source for TrackDecoder {
             Self::Opus(d) => d.channels(),
             Self::Hls(d) => d.channels(),
             Self::Dash(d) => d.channels(),
+            Self::Spotify(d) => d.channels(),
         }
     }
     fn sample_rate(&self) -> rodio::SampleRate {
@@ -2194,6 +2248,7 @@ impl rodio::Source for TrackDecoder {
             Self::Opus(d) => d.sample_rate(),
             Self::Hls(d) => d.sample_rate(),
             Self::Dash(d) => d.sample_rate(),
+            Self::Spotify(d) => d.sample_rate(),
         }
     }
     fn total_duration(&self) -> Option<Duration> {
@@ -2202,6 +2257,7 @@ impl rodio::Source for TrackDecoder {
             Self::Opus(d) => d.total_duration(),
             Self::Hls(d) => d.total_duration(),
             Self::Dash(d) => d.total_duration(),
+            Self::Spotify(d) => d.total_duration(),
         }
     }
     fn try_seek(&mut self, pos: Duration) -> Result<(), rodio::source::SeekError> {
@@ -2210,6 +2266,7 @@ impl rodio::Source for TrackDecoder {
             Self::Opus(d) => d.try_seek(pos),
             Self::Hls(d) => d.try_seek(pos),
             Self::Dash(d) => d.try_seek(pos),
+            Self::Spotify(d) => d.try_seek(pos),
         }
     }
 }

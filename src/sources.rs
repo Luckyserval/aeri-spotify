@@ -161,7 +161,7 @@ pub struct Song {
 /// names its artist (a `Track` says nothing else of what kind of thing it is).
 pub fn song(t: &Track) -> Option<Song> {
     let ids = || t.artists.iter().filter_map(|a| a.id.as_deref()).chain(t.album.as_ref().and_then(|a| a.id.as_deref()));
-    if t.has_video() || ids().any(|id| crate::ytm::uploaded(id) || crate::ytm::is_show(id)) {
+    if crate::spotify::is(&t.id) || t.has_video() || ids().any(|id| crate::ytm::uploaded(id) || crate::ytm::is_show(id)) {
         return None;
     }
     let artists: Vec<String> = t.artists.iter().map(|a| a.name.trim().to_owned()).filter(|a| !a.is_empty()).collect();
