@@ -16,13 +16,14 @@ const MOST: usize = 6;
 /// No walk is a file bigger than this, or has more frames.
 const MAX_BYTES: u64 = 4 << 20;
 const MAX_FRAMES: usize = 120;
-/// How tall one is at most, in its own pixels: two to a skin pixel.
+/// How tall one is at most, in its own pixels, and how many of those make a skin pixel.
 const TALLEST: f32 = 64.0;
+const PER_SKIN_PIXEL: f32 = 4.0;
 /// The player's rows below its buttons that have nothing in them, and the first of them.
 pub const FREE: u32 = 7;
 pub const FREE_TOP: u32 = 107;
 /// Skin pixels a second.
-const SPEED: f64 = 20.0;
+const SPEED: f64 = 14.0;
 
 struct Walker {
     /// Every frame, side by side.
@@ -64,7 +65,7 @@ impl Walkers {
     /// Skin pixels the player grows by to have them under its buttons.
     pub fn band(&self) -> u32 {
         let tall = self.all.iter().map(|w| w.size.y).fold(0.0, f32::max);
-        if self.any() { (tall.ceil() as u32 + 2).saturating_sub(FREE) } else { 0 }
+        if self.any() { (tall.ceil() as u32 + 1).saturating_sub(FREE) } else { 0 }
     }
 
     pub fn forget(&mut self) {
@@ -96,7 +97,7 @@ impl Walkers {
 
 impl Walker {
     fn texture(&mut self, ctx: &Context, i: usize) -> egui::TextureId {
-        self.texture.get_or_insert_with(|| ctx.load_texture(format!("walker-{i}"), self.sheet.clone(), egui::TextureOptions::NEAREST)).id()
+        self.texture.get_or_insert_with(|| ctx.load_texture(format!("walker-{i}"), self.sheet.clone(), egui::TextureOptions::LINEAR)).id()
     }
 }
 
@@ -144,14 +145,17 @@ fn walker(frames: Vec<RgbaImage>, ends: Vec<f64>) -> anyhow::Result<Walker> {
     // Pixel art is often saved at twice its size.
     let doubled = frames.iter().all(|f| f.width() % 2 == 0 && f.height() % 2 == 0 && f.enumerate_pixels().all(|(x, y, p)| p == f.get_pixel(x & !1, y & !1)));
     let ([l, t, r, b], by) = if doubled { ([l / 2, t / 2, r / 2, b / 2], 2) } else { ([l, t, r, b], 1) };
-    let (w, h) = (r - l + 1, b - t + 1);
+    // An even size, with the feet still at the bottom: at the usual scale, a screen pixel is
+    // then exactly four of its own.
+    let (w, h) = ((r - l + 1).next_multiple_of(2), (b - t + 1).next_multiple_of(2));
     let mut sheet = RgbaImage::new(w * frames.len() as u32, h);
     for (i, frame) in frames.iter().enumerate() {
         let small = if doubled { imageops::resize(frame, frame.width() / by, frame.height() / by, imageops::FilterType::Nearest) } else { frame.clone() };
-        imageops::replace(&mut sheet, &*imageops::crop_imm(&small, l, t, w, h), i64::from(w) * i as i64, 0);
+        let drawn = imageops::crop_imm(&small, l, t, r - l + 1, b - t + 1).to_image();
+        imageops::replace(&mut sheet, &drawn, i64::from(w) * i as i64, i64::from(h - drawn.height()));
     }
     let sheet = ColorImage::from_rgba_unmultiplied([sheet.width() as usize, sheet.height() as usize], &sheet);
-    let size = vec2(w as f32, h as f32) * (TALLEST / h as f32).min(1.0) / 2.0;
+    let size = vec2(w as f32, h as f32) * (TALLEST / h as f32).min(1.0) / PER_SKIN_PIXEL;
     Ok(Walker { sheet, texture: None, ends, size })
 }
 
@@ -181,8 +185,8 @@ mod tests {
         }
         let w = walker(vec![frame.clone(), frame], vec![0.1, 0.2]).unwrap();
         assert_eq!(w.sheet.size, [8, 6]);
-        assert_eq!(w.size, vec2(2.0, 3.0));
-        // Two skin pixels of air above it, less what the player has free already.
+        assert_eq!(w.size, vec2(1.0, 1.5));
+        // It fits in what the player has free already.
         assert_eq!(Walkers { looked: true, all: vec![w] }.band(), 0);
         assert!(walker(vec![RgbaImage::new(4, 4)], vec![0.1]).is_err());
     }
@@ -202,7 +206,8 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(walkers.all.len(), 1);
         assert_eq!(walkers.all[0].ends.len(), 2);
-        assert_eq!(walkers.band(), 21 + 2 - FREE);
+        // 41 rows are 42, and a skin pixel of air above them.
+        assert_eq!(walkers.band(), 11 + 1 - FREE);
         let mut none = Walkers::default();
         none.load(&dir);
         assert!(!none.any());
