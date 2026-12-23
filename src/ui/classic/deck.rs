@@ -33,12 +33,37 @@ pub enum VisMode {
     Off,
 }
 
+/// What the player looks like.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Theme {
+    #[default]
+    Classic,
+    /// With the listener's animated pictures walking under the buttons (`walkers`).
+    Walk,
+}
+
+impl Theme {
+    pub const ALL: [Self; 2] = [Self::Classic, Self::Walk];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Classic => crate::tr!("classic-theme-classic"),
+            Self::Walk => crate::tr!("classic-theme-walk"),
+        }
+    }
+}
+
 /// How the player was left, kept with the app's settings.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
     /// The mini player is the classic one, not the strip or the pill.
     pub on: bool,
+    pub theme: Theme,
+    /// Skin pixels the theme adds under the buttons, for now.
+    #[serde(skip)]
+    pub band: u32,
     /// Screen pixels per skin pixel; unset, about double size.
     pub scale: Option<u8>,
     pub shaded: bool,
@@ -61,6 +86,8 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             on: true,
+            theme: Theme::Classic,
+            band: 0,
             scale: None,
             shaded: false,
             eq_open: false,
@@ -214,6 +241,7 @@ pub struct Deck {
     /// What the app has to say, in the marquee.
     pub notice: Option<String>,
     own_notice: Option<(String, Instant)>,
+    pub walkers: super::walkers::Walkers,
     #[cfg(windows)]
     pub milkdrop: super::milkdrop::MilkDrop,
 }
@@ -253,6 +281,7 @@ impl Deck {
             playlists: Vec::new(),
             notice: None,
             own_notice: None,
+            walkers: Default::default(),
             #[cfg(windows)]
             milkdrop: Default::default(),
         }

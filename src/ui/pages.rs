@@ -4653,6 +4653,13 @@ fn settings_mini(app: &mut App, ui: &mut Ui) {
             toggle(ui, &mut app.classic.settings.on, tr!("settings-classic-mini"));
         });
         divider(ui);
+        if app.classic.walkers.any() {
+            use super::classic::Theme;
+            setting_row(ui, tr!("settings-classic-theme"), Some(tr!("settings-classic-theme-desc")), |ui| {
+                super::presence::dropdown(ui, tr!("settings-classic-theme"), &mut app.classic.settings.theme, &Theme::ALL, |t| t.label().to_owned());
+            });
+            divider(ui);
+        }
         #[cfg(windows)]
         {
             setting_row(ui, tr!("settings-milkdrop"), Some(tr!("settings-milkdrop-desc")), |ui| {

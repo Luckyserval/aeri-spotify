@@ -163,7 +163,7 @@ fn reveal(ui: &mut Ui, id: &str, shown: f32, body: impl FnOnce(&mut Ui)) {
     ui.advance_cursor_after_rect(Rect::from_min_size(top, vec2(w, full * shown)));
 }
 
-fn dropdown<T: Copy + PartialEq>(ui: &mut Ui, name: &str, value: &mut T, all: &[T], label: impl Fn(T) -> String) {
+pub(super) fn dropdown<T: Copy + PartialEq>(ui: &mut Ui, name: &str, value: &mut T, all: &[T], label: impl Fn(T) -> String) {
     let btn = dropdown_button(ui, &label(*value), CONTROL_W, name);
     widgets::menu_popup(&btn).show(|ui| {
         widgets::menu_body(ui, CONTROL_W);

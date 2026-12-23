@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use eframe::egui;
 
-use super::deck::{Action, EqSettings, NowPlaying, Row};
+use super::deck::{Action, EqSettings, NowPlaying, Row, Theme};
 use super::{Deck, window_size};
 use crate::model::Target;
 use crate::ui::queue::Repeat;
@@ -14,6 +14,9 @@ use crate::ui::{App, LibTab, Page, mini};
 /// display and MilkDrop follow, and MilkDrop's process.
 pub(in crate::ui) fn tick(app: &mut App, ctx: &egui::Context) {
     let on = app.classic.settings.on;
+    let deck = &mut app.classic;
+    deck.walkers.load(&app.backend.data_dir().join(super::walkers::FOLDER));
+    deck.settings.band = if deck.settings.theme == Theme::Walk { deck.walkers.band() } else { 0 };
     let up = on && app.mini.showing() && !mini::video_active() && !app.window_hidden;
     mini::set_classic(on.then(|| {
         let unit = if app.mini.busy() { super::unit(&app.classic.settings, ctx) } else { app.classic.settings.scale(ctx.pixels_per_point()) as f32 / ctx.pixels_per_point() };
@@ -24,6 +27,7 @@ pub(in crate::ui) fn tick(app: &mut App, ctx: &egui::Context) {
         sync(app);
     } else if !app.mini.busy() {
         app.classic.state.forget();
+        app.classic.walkers.forget();
         #[cfg(windows)]
         app.classic.milkdrop.forget();
     }

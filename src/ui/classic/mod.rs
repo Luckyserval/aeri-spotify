@@ -22,8 +22,9 @@ mod glue;
 #[cfg(windows)]
 mod milkdrop;
 mod playlist;
+mod walkers;
 
-pub use deck::{Deck, Settings};
+pub use deck::{Deck, Settings, Theme};
 pub(super) use glue::{show as show_in, tick};
 use deck::{Action, MAX_SCALE, NowPlaying, VisMode, clock};
 
@@ -86,7 +87,7 @@ fn stack_height(settings: &Settings) -> u32 {
     let mut height = if settings.shaded {
         layout::SHADE_HEIGHT
     } else {
-        layout::WINDOW_HEIGHT
+        layout::WINDOW_HEIGHT + settings.band
     };
     if settings.eq_open {
         height += if settings.eq_shaded {
@@ -461,7 +462,7 @@ pub fn show(app: &mut Deck, ui: &mut Ui) {
     let mut below_y = if shaded {
         layout::SHADE_HEIGHT
     } else {
-        layout::WINDOW_HEIGHT
+        layout::WINDOW_HEIGHT + app.settings.band
     };
     if app.settings.eq_open {
         let eq_shaded = app.settings.eq_shaded;
@@ -557,8 +558,25 @@ fn full_window(
     {
         app.actions.push(Action::BigWindow);
     }
+    if app.settings.band > 0 {
+        walk(app, view, time);
+    }
 
     vis_moving
+}
+
+/// The Walk theme's strip: the player's empty rows under its buttons, as many more as the
+/// walkers need, and its bottom edge below them.
+fn walk(app: &mut Deck, view: &View, time: f64) {
+    let band = app.settings.band;
+    let slice = |y: u32, height: u32| Sprite { y, height, ..sprites::MAIN_BACKGROUND };
+    for row in 0..band {
+        view.sprite_at(slice(layout::WINDOW_HEIGHT - 2, 1), 0, layout::WINDOW_HEIGHT - 2 + row);
+    }
+    view.sprite_at(slice(layout::WINDOW_HEIGHT - 2, 2), 0, layout::WINDOW_HEIGHT - 2 + band);
+    let ground = view.origin + vec2(0.0, (layout::WINDOW_HEIGHT - 1 + band) as f32 * view.unit);
+    let strip = Area::new(1, walkers::FREE_TOP, layout::WINDOW_WIDTH - 2, walkers::FREE + 1 + band);
+    app.walkers.show(view.ui, view.rect(strip), ground, view.unit, time);
 }
 
 /// The main window rolled up: the bar with the time in the small font,
@@ -822,6 +840,14 @@ fn options_menu(app: &mut Deck, ui: &mut Ui, unit: f32) {
             }
         }
     });
+    if app.walkers.any() {
+        ui.horizontal(|ui| {
+            ui.label(tr!("classic-theme"));
+            for theme in Theme::ALL {
+                ui.selectable_value(&mut app.settings.theme, theme, theme.label());
+            }
+        });
+    }
     let mut on_top = app.on_top;
     if switch_item(ui, &mut on_top, tr!("settings-keep-on-top")) {
         app.actions.push(Action::ToggleOnTop);
