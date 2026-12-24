@@ -1226,6 +1226,9 @@ const TOP_FROST_BELOW: f32 = 20.0;
 /// stay readable over bright covers without a dark shade.
 const TOP_FROST_TAME: f32 = 1.0;
 
+/// What the ponies' button takes, right of the search box.
+const PONIES_ROOM: f32 = 48.0;
+
 pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
     // With the app's own title bar the account button sits in the window buttons' notch,
     // before the row works out its room. While now playing is up, or on its way, the notch
@@ -1335,7 +1338,7 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
 
         // Room for the account button, and the window buttons when they're over this row;
         // in a narrow window the box gives way rather than run under them.
-        let reserve = if in_notch { 0.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
+        let reserve = PONIES_ROOM + if in_notch { 0.0 } else { 50.0 } + super::titlebar::right_gap(ui.ctx(), ui.max_rect(), 20.0);
         let narrowest = if super::titlebar::custom() { 120.0 } else { 240.0 };
         let sl = &app.look().app.search_look;
         let (lead, width) = search_box_layout(
@@ -1504,6 +1507,15 @@ pub fn top_bar(app: &mut App, ui: &mut Ui) -> Rect {
                 app.suggestions = Default::default();
                 app.actions.push(Action::Go(Page::Search(q)));
             }
+        }
+
+        // Beside the box, wherever the text in it left the row.
+        let beside = Rect::from_center_size(pos2(rect.right() + 26.0, rect.center().y), Vec2::splat(36.0));
+        let ponies = icon_button(&mut ui.new_child(egui::UiBuilder::new().id_salt("ponies").max_rect(beside)), ' ', 20.0, crate::tr!("ponies-title"), false);
+        let color = if ponies.hovered() { theme::text() } else { theme::text_dim() };
+        super::vector::lucide(ui, super::vector::HORSESHOE, ponies.rect.center(), 18.0, color);
+        if ponies.clicked() {
+            app.open_ponies(ui.ctx());
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

@@ -14,6 +14,7 @@ use crate::ui::{App, LibTab, Page, mini};
 /// display and MilkDrop follow, and MilkDrop's process.
 pub(in crate::ui) fn tick(app: &mut App, ctx: &egui::Context) {
     let on = app.classic.settings.on;
+    app.classic.walkers.look = app.pony_options.mini;
     app.classic.walkers.load(&app.backend.data_dir().join(super::walkers::FOLDER));
     let up = on && app.mini.showing() && !mini::video_active() && !app.window_hidden;
     mini::set_classic(on.then(|| {

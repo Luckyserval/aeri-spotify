@@ -12,27 +12,49 @@ use super::layout;
 
 pub const FOLDER: &str = "mascotas";
 /// How many walk at once.
-const MOST: usize = 6;
+pub const MOST: usize = 12;
 /// No walk is a file bigger than this, or has more frames.
 const MAX_BYTES: u64 = 4 << 20;
 const MAX_FRAMES: usize = 120;
+/// How wide and how tall the picture with every frame can be.
+const SHEET: [u32; 2] = [4096, 8192];
 /// How tall each is, in skin pixels: up to the buttons' lower half.
 const HEIGHT: f32 = 16.0;
 /// Skin pixels a second.
 const SPEED: f64 = 14.0;
 
-struct Walker {
-    /// Every frame, side by side.
+/// How the listener has them.
+#[derive(Clone, Copy, PartialEq, Debug, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct Look {
+    /// Times what they'd be.
+    pub size: f32,
+    pub speed: f32,
+    pub opacity: f32,
+}
+
+impl Default for Look {
+    fn default() -> Self {
+        Self { size: 1.0, speed: 1.0, opacity: 1.0 }
+    }
+}
+
+pub struct Walker {
+    /// Every frame, in rows of `across`, each with a clear line above it.
     sheet: ColorImage,
+    across: usize,
     texture: Option<TextureHandle>,
     /// When each frame ends, in seconds from the first one's start.
     ends: Vec<f64>,
     /// One frame, in skin pixels.
     size: egui::Vec2,
+    /// And in its own.
+    art: egui::Vec2,
 }
 
 #[derive(Default)]
 pub struct Walkers {
+    pub look: Look,
     looked: bool,
     all: Vec<Walker>,
 }
@@ -47,11 +69,16 @@ impl Walkers {
         let mut files: Vec<_> = files.flatten().map(|f| f.path()).filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gif"))).collect();
         files.sort();
         for path in files.into_iter().take(MOST) {
-            match read(&path) {
+            match bytes(&path).and_then(|gif| read(&gif)) {
                 Ok(walker) => self.all.push(walker),
                 Err(e) => log::warn!("mini player: {}: {e:#}", path.display()),
             }
         }
+    }
+
+    /// Look in the folder again: it has changed.
+    pub fn reload(&mut self) {
+        *self = Self { look: self.look, ..Self::default() };
     }
 
     pub fn any(&self) -> bool {
@@ -59,7 +86,7 @@ impl Walkers {
     }
 
     pub fn forget(&mut self) {
-        self.all.iter_mut().for_each(|w| w.texture = None);
+        self.all.iter_mut().for_each(Walker::forget);
     }
 
     /// Draw them walking on `ground`, the left end of the line under their feet.
@@ -67,25 +94,56 @@ impl Walkers {
         let ctx = ui.ctx().clone();
         let pixel = 1.0 / ctx.pixels_per_point();
         let several = self.all.len() as f64;
+        let look = self.look;
+        let speed = SPEED * f64::from(look.speed);
         for (i, walker) in self.all.iter_mut().enumerate() {
-            let room = f64::from(layout::WINDOW_WIDTH as f32 - 4.0 - walker.size.x).max(0.0);
+            let size = walker.size * look.size;
+            let room = f64::from(layout::WINDOW_WIDTH as f32 - 4.0 - size.x).max(0.0);
             // Each at its own pace, so they meet somewhere else every time.
-            let (at, left) = place(room, time * SPEED * (1.0 + 0.17 * i as f64) + 2.0 * room * i as f64 / several);
-            let frames = walker.ends.len();
-            let frame = frame_at(&walker.ends, time + 0.21 * i as f64);
+            let (at, left) = place(room, time * speed * (1.0 + 0.17 * i as f64) + 2.0 * room * i as f64 / several);
             let x = ground.x + (2.0 + at as f32) * unit;
-            let rect = Rect::from_min_size(pos2((x / pixel).round() * pixel, ground.y - walker.size.y * unit), walker.size * unit);
-            let (from, to) = (frame as f32 / frames as f32, (frame + 1) as f32 / frames as f32);
-            let (from, to) = if left { (to, from) } else { (from, to) };
-            let uv = Rect::from_min_max(pos2(from, 0.0), pos2(to, 1.0));
-            ui.painter().image(walker.texture(&ctx, i), rect, uv, Color32::WHITE);
+            let rect = Rect::from_min_size(pos2((x / pixel).round() * pixel, ground.y - size.y * unit), size * unit);
+            walker.paint(ui.painter(), rect, left, 0.21 * i as f64, look.opacity, &i.to_string());
         }
         ctx.request_repaint_after(Duration::from_millis(33));
     }
 }
 
 impl Walker {
-    fn texture(&mut self, ctx: &Context, i: usize) -> egui::TextureId {
+    /// Walking on the spot, as big as fits in `room`.
+    pub fn stand(&mut self, ui: &Ui, room: Rect, name: &str) {
+        let scale = (room.width() / self.size.x).min(room.height() / self.size.y);
+        self.paint(ui.painter(), Rect::from_center_size(room.center(), self.size * scale), false, 0.0, 1.0, name);
+        ui.ctx().request_repaint_after(Duration::from_millis(33));
+    }
+
+    /// Its frame for now, `ahead` seconds on.
+    pub fn paint(&mut self, painter: &egui::Painter, rect: Rect, left: bool, ahead: f64, opacity: f32, name: &str) {
+        let uv = self.uv(painter.ctx().input(|i| i.time) + ahead);
+        let uv = if left { Rect::from_min_max(uv.right_top(), uv.left_bottom()) } else { uv };
+        let texture = self.texture(painter.ctx(), name);
+        painter.image(texture, rect, uv, Color32::WHITE.gamma_multiply(opacity));
+    }
+
+    pub fn art(&self) -> egui::Vec2 {
+        self.art
+    }
+
+    pub fn forget(&mut self) {
+        self.texture = None;
+    }
+
+    /// Where in the sheet the frame for this moment is.
+    fn uv(&self, time: f64) -> Rect {
+        let frame = frame_at(&self.ends, time);
+        let down = self.ends.len().div_ceil(self.across);
+        let cell = vec2(1.0 / self.across as f32, 1.0 / down as f32);
+        let min = pos2((frame % self.across) as f32 * cell.x, (frame / self.across) as f32 * cell.y);
+        // Without the clear line.
+        Rect::from_min_max(min + vec2(0.0, 1.0 / self.sheet.size[1] as f32), min + cell)
+    }
+
+    fn texture(&mut self, ctx: &Context, i: &str) -> egui::TextureId {
         self.texture.get_or_insert_with(|| ctx.load_texture(format!("walker-{i}"), self.sheet.clone(), egui::TextureOptions::LINEAR)).id()
     }
 }
@@ -105,9 +163,14 @@ fn frame_at(ends: &[f64], time: f64) -> usize {
     ends.iter().position(|end| at < *end).unwrap_or(0)
 }
 
-fn read(path: &Path) -> anyhow::Result<Walker> {
+pub fn bytes(path: &Path) -> anyhow::Result<Vec<u8>> {
     anyhow::ensure!(std::fs::metadata(path)?.len() <= MAX_BYTES, "it's too big");
-    let decoder = image::codecs::gif::GifDecoder::new(std::io::BufReader::new(std::fs::File::open(path)?))?;
+    Ok(std::fs::read(path)?)
+}
+
+pub fn read(gif: &[u8]) -> anyhow::Result<Walker> {
+    anyhow::ensure!(gif.len() as u64 <= MAX_BYTES, "it's too big");
+    let decoder = image::codecs::gif::GifDecoder::new(std::io::Cursor::new(gif))?;
     let (mut frames, mut ends, mut end) = (Vec::new(), Vec::new(), 0.0);
     for frame in decoder.into_frames().take(MAX_FRAMES) {
         let frame = frame?;
@@ -136,15 +199,18 @@ fn walker(frames: Vec<RgbaImage>, ends: Vec<f64>) -> anyhow::Result<Walker> {
     let ([l, t, r, b], by) = if doubled { ([l / 2, t / 2, r / 2, b / 2], 2) } else { ([l, t, r, b], 1) };
     // With nothing at its sides, or it would blend with the frames beside it.
     let (w, h) = (r - l + 3, b - t + 1);
-    let mut sheet = RgbaImage::new(w * frames.len() as u32, h);
+    let across = (SHEET[0] / w).clamp(1, frames.len() as u32);
+    let down = (frames.len() as u32).div_ceil(across);
+    anyhow::ensure!(w <= SHEET[0] && down * (h + 1) <= SHEET[1], "it's too big a picture");
+    let mut sheet = RgbaImage::new(w * across, (h + 1) * down);
     for (i, frame) in frames.iter().enumerate() {
         let small = if doubled { imageops::resize(frame, frame.width() / by, frame.height() / by, imageops::FilterType::Nearest) } else { frame.clone() };
         let drawn = imageops::crop_imm(&small, l, t, r - l + 1, b - t + 1).to_image();
-        imageops::replace(&mut sheet, &drawn, i64::from(w) * i as i64 + 1, 0);
+        imageops::replace(&mut sheet, &drawn, i64::from(w * (i as u32 % across)) + 1, i64::from((h + 1) * (i as u32 / across)) + 1);
     }
     let sheet = ColorImage::from_rgba_unmultiplied([sheet.width() as usize, sheet.height() as usize], &sheet);
     let size = vec2(w as f32 / h as f32, 1.0) * HEIGHT;
-    Ok(Walker { sheet, texture: None, ends, size })
+    Ok(Walker { sheet, across: across as usize, texture: None, ends, size, art: vec2(w as f32, h as f32) })
 }
 
 #[cfg(test)]
@@ -173,9 +239,19 @@ mod tests {
         }
         let w = walker(vec![frame.clone(), frame], vec![0.1, 0.2]).unwrap();
         // 4 by 6, with a clear column at each side of both frames.
-        assert_eq!(w.sheet.size, [12, 6]);
+        assert_eq!(w.sheet.size, [12, 7]);
         assert_eq!(w.size, vec2(HEIGHT, HEIGHT));
         assert!(walker(vec![RgbaImage::new(4, 4)], vec![0.1]).is_err());
+    }
+
+    #[test]
+    fn many_wide_frames_go_in_rows() {
+        let frame = RgbaImage::from_fn(398, 51, |x, _| image::Rgba([(x % 2) as u8, 2, 3, 255]));
+        let w = walker(vec![frame; 25], (1..=25).map(f64::from).collect()).unwrap();
+        // Ten across of 400 by 52.
+        assert_eq!((w.across, w.sheet.size), (10, [4000, 156]));
+        let uv = w.uv(11.5);
+        assert!((uv.left() - 0.1).abs() < 1e-5 && (uv.top() - 53.0 / 156.0).abs() < 1e-5 && (uv.bottom() - 104.0 / 156.0).abs() < 1e-5, "{uv}");
     }
 
     #[test]

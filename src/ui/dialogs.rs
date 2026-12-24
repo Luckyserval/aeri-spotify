@@ -162,6 +162,7 @@ impl App {
         }
         if self.dialog.is_none() {
             self.soloist_setup(ctx);
+            self.ponies_window(ctx);
         }
         // Done added to playlists that had some of the songs: their questions, one by one,
         // once nothing else is open.
@@ -1308,7 +1309,7 @@ fn question(ctx: &egui::Context, heading: &str, body: &str, label: &str, accent:
 
 /// Whether `modal` was closed without an answer. Escape is for the one on top only: under
 /// another, it stays.
-fn dismissed<T>(modal: &egui::ModalResponse<T>) -> bool {
+pub(super) fn dismissed<T>(modal: &egui::ModalResponse<T>) -> bool {
     modal.should_close() || modal.is_top_modal && modal.response.ctx.input(|i| i.key_pressed(egui::Key::Escape))
 }
 

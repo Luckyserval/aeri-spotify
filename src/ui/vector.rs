@@ -385,6 +385,7 @@ pub const SLIDERS_HORIZONTAL: &str = "M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M1
 
 /// Lucide's audio-waveform (ISC): MilkDrop.
 #[cfg(windows)]
+pub const HORSESHOE: &str = "M9 21H5v-3c-1.3-2-2-4.6-2-7a9 9 0 0 1 18 0c0 2.4-.7 5-2 7v3h-4v-4c1.3-1.6 2-3.8 2-6a5 5 0 0 0-10 0c0 2.2.7 4.4 2 6z";
 pub const AUDIO_WAVEFORM: &str = "M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2";
 
 /// Lucide's wifi-off (ISC): over a page that can't load while offline.

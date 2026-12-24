@@ -22,7 +22,7 @@ mod glue;
 #[cfg(windows)]
 mod milkdrop;
 mod playlist;
-mod walkers;
+pub mod walkers;
 
 pub use deck::{Deck, Settings, Theme};
 pub(super) use glue::{show as show_in, tick};

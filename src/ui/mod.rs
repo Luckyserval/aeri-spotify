@@ -38,10 +38,12 @@ mod pace;
 mod pages;
 mod palette;
 mod playback;
+mod ponies;
 mod pointer_hide;
 mod queue;
 mod ratings;
 mod responses;
+mod roam;
 mod resume;
 mod row_drag;
 mod saved;
@@ -765,6 +767,11 @@ pub struct App {
     spotify_connecting: bool,
     /// Setting up Spotify's own player.
     soloist: soloist::Setup,
+    /// Choosing who walks in the mini player.
+    ponies: ponies::Ponies,
+    pony_options: ponies::Options,
+    /// Those walking about the window.
+    roam: roam::Roam,
     /// Last launch's playlists, shown in the sidebar until the library arrives.
     sidebar_cache: Option<Vec<Card>>,
     /// Playlists kept at the top of the sidebar and Library › Playlists, last pinned first.
@@ -1558,6 +1565,9 @@ impl App {
             switching_to: None,
             spotify_connecting: false,
             soloist: Default::default(),
+            ponies: Default::default(),
+            pony_options: ponies::Options::load(get("ponies")),
+            roam: Default::default(),
             sidebar_cache: None,
             pinned: get("pinned_playlists").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
             hidden: get("hidden_playlists").and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default(),
@@ -3278,6 +3288,7 @@ impl eframe::App for App {
             self.restore_art();
         }
         theme::set_mode(&ctx, bar_light);
+        self.roaming_ponies(&ctx);
         self.draw_dialog(&ctx);
         self.draw_move_downloads(&ctx, frame);
         palette::show(self, &ctx);
@@ -3519,6 +3530,7 @@ impl App {
         // In the mini player, the full window's place is the one to reopen at.
         self.mini.save(storage);
         storage.set_string("classic", self.classic.settings.saved());
+        storage.set_string("ponies", self.pony_options.saved());
         if let Some(w) = self.mini.full_window() {
             storage.set_string("window", w.clone());
             self.good_window = Some(w);
