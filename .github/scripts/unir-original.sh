@@ -9,7 +9,7 @@ nueva=$1
 base=$(tr -d '[:space:]' < .github/base-original)
 [[ $nueva =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Versión no válida: $nueva" >&2; exit 2; }
 [[ $base =~ ^[0-9a-f]{40}$ ]] || { echo "Base no válida: $base" >&2; exit 2; }
-original=${ORIGINAL:-https://github.com/grapedjuice/ytm-rs.git}
+original=${ORIGINAL:-https://github.com/grapedjuice/aeri.git}
 git fetch --quiet --no-tags "$original" "$base"
 git fetch --quiet --no-tags "$original" "refs/tags/$nueva"
 punta=$(git rev-parse "FETCH_HEAD^{commit}")

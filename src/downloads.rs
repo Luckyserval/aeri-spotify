@@ -512,6 +512,64 @@ pub fn set_opus_only(on: bool) {
     STATE.write().unwrap().opus_only = on;
 }
 
+static OPUS_AS_OGG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Save Opus downloads with the `.ogg` extension instead of `.opus` (same Ogg Opus container).
+pub fn opus_as_ogg() -> bool {
+    OPUS_AS_OGG.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_opus_as_ogg(on: bool) {
+    OPUS_AS_OGG.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// How many indexed downloads currently exist on disk with the given extension (e.g. `"opus"`).
+pub fn count_opus_ext(ext: &str) -> usize {
+    let st = STATE.read().unwrap_or_else(|e| e.into_inner());
+    st.index.values().filter(|e| e.path.extension().and_then(|s| s.to_str()).is_some_and(|s| s.eq_ignore_ascii_case(ext)) && e.path.exists()).count()
+}
+
+/// Rename existing indexed downloads from extension `from` to `to` without re-encoding.
+/// Updates `downloads.json` and returns how many files were renamed.
+pub fn rename_opus_ext(from: &str, to: &str) -> usize {
+    let _staying = MOVING.read().unwrap_or_else(|e| e.into_inner());
+    let _one = SAVING.lock().unwrap_or_else(|e| e.into_inner());
+    let _writing = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+    let mut renamed = 0usize;
+    {
+        let mut st = STATE.write().unwrap_or_else(|e| e.into_inner());
+        let moved: Vec<(String, PathBuf, PathBuf)> = st
+            .index
+            .iter()
+            .filter_map(|(id, entry)| {
+                let ext = entry.path.extension()?.to_str()?;
+                if !ext.eq_ignore_ascii_case(from) || !entry.path.exists() {
+                    return None;
+                }
+                let next = entry.path.with_extension(to);
+                if next.exists() {
+                    return None;
+                }
+                Some((id.clone(), entry.path.clone(), next))
+            })
+            .collect();
+        for (id, old, new) in moved {
+            if std::fs::rename(&old, &new).is_ok() {
+                if let Some(entry) = st.index.get_mut(&id) {
+                    entry.path = new.clone();
+                }
+                st.moved.insert(old, new);
+                renamed += 1;
+            }
+        }
+    }
+    drop(_writing);
+    if renamed > 0 {
+        write_index();
+    }
+    renamed
+}
+
 pub fn file_lyrics() -> FileLyrics {
     STATE.read().unwrap().file_lyrics
 }
@@ -611,6 +669,9 @@ pub fn open_folder() {
 
 /// Open a folder in the file manager.
 pub fn open_dir(dir: &Path) {
+    if crate::open::blocked() {
+        return;
+    }
     // Quoted: unquoted, explorer reads a comma in it as the end of the folder.
     #[cfg(windows)]
     {
@@ -626,6 +687,9 @@ pub fn open_dir(dir: &Path) {
 
 /// Open the song's folder in Explorer with the file selected.
 pub fn show_file(path: &Path) {
+    if crate::open::blocked() {
+        return;
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -830,6 +894,21 @@ pub fn any_listed(tracks: &[Track]) -> bool {
 pub fn has_list_folder(id: &str) -> bool {
     let st = STATE.read().unwrap();
     st.index.iter().any(|(song, e)| e.list.as_deref() == Some(id) && !st.gone.contains(song))
+}
+
+/// A downloaded song of the album or playlist `id` whose file is here, so its cover can
+/// stand in for the list's when that can't be fetched, as offline.
+pub fn song_of_list(id: &str) -> Option<String> {
+    let st = STATE.read().unwrap();
+    list_song(&st.index, &st.gone, id).map(str::to_owned)
+}
+
+/// [`song_of_list`] from `index`: one saved in the list's folder, kept for it, or on the
+/// album. The same one each time, so the cover doesn't change from frame to frame.
+fn list_song<'a>(index: &'a HashMap<String, Entry>, gone: &HashSet<String>, id: &str) -> Option<&'a str> {
+    let on_album = |e: &Entry| e.track.as_ref().or(e.song.as_ref()).and_then(|t| t.album.as_ref()).and_then(|a| a.id.as_deref()) == Some(id);
+    let of_list = |e: &Entry| e.list.as_deref() == Some(id) || e.kept_for.iter().any(|l| l == id) || on_album(e);
+    index.iter().filter(|(song, e)| !gone.contains(*song) && of_list(e)).map(|(song, _)| song.as_str()).min()
 }
 
 /// The music videos whose song versions are downloaded, when there are any among `tracks`.
@@ -1049,7 +1128,7 @@ impl Container {
     fn of_path(path: &Path) -> Option<Self> {
         match path.extension()?.to_str()? {
             "m4a" => Some(Self::M4a),
-            "opus" => Some(Self::Opus),
+            "opus" | "ogg" => Some(Self::Opus),
             "mp3" => Some(Self::Mp3),
             "flac" => Some(Self::Flac),
             "wav" => Some(Self::Wav),
@@ -1079,7 +1158,7 @@ impl Container {
     fn ext(self) -> &'static str {
         match self {
             Self::M4a => "m4a",
-            Self::Opus => "opus",
+            Self::Opus => if opus_as_ogg() { "ogg" } else { "opus" },
             Self::Mp3 => "mp3",
             Self::Flac => "flac",
             Self::Wav => "wav",
@@ -1384,7 +1463,7 @@ fn sync_tag_locked(audio: &Path, file: &Path, video_id: &str, chosen: impl Fn(&s
 }
 
 /// The source `video_id`'s file's lyrics tag is written from, by the listener's choice.
-fn chosen_source(video_id: &str, set: &LyricsSet) -> Option<Provider> {
+pub fn chosen_source(video_id: &str, set: &LyricsSet) -> Option<Provider> {
     let c = CHOICE.read().unwrap();
     crate::lyrics::choose(&c.order, &c.pins, video_id, set)
 }
@@ -2610,6 +2689,32 @@ mod tests {
 
     fn entry(path: PathBuf, list: Option<&str>) -> Entry {
         Entry { path, duration_ms: 0, loudness_db: None, stands_for: None, videos: Vec::new(), song: None, track: None, list: list.map(str::to_owned), kept_for: Vec::new() }
+    }
+
+    /// An album's or playlist's cover stands in from one of its downloaded songs: saved in
+    /// its folder, kept for it, or on the album, never one whose file is gone, and the same
+    /// one every time.
+    #[test]
+    fn a_lists_cover_comes_from_a_downloaded_song_of_it() {
+        let on_album = |album: &str| {
+            let t = Track { album: Some(crate::model::Link { name: "Album".into(), id: Some(album.into()) }), ..Default::default() };
+            Entry { track: Some(t), ..entry(PathBuf::from("x.m4a"), None) }
+        };
+        let kept = Entry { kept_for: vec!["PLkept".into()], ..entry(PathBuf::from("k.m4a"), None) };
+        let index = HashMap::from([
+            ("b_in_folder".to_owned(), entry(PathBuf::from("b.m4a"), Some("PLmix"))),
+            ("a_in_folder".to_owned(), entry(PathBuf::from("a.m4a"), Some("PLmix"))),
+            ("loose".to_owned(), entry(PathBuf::from("l.m4a"), None)),
+            ("kept".to_owned(), kept),
+            ("on_album".to_owned(), on_album("MPREb_album")),
+            ("gone_on_album".to_owned(), on_album("MPREb_gone")),
+        ]);
+        let gone = HashSet::from(["gone_on_album".to_owned()]);
+        assert_eq!(list_song(&index, &gone, "PLmix"), Some("a_in_folder"));
+        assert_eq!(list_song(&index, &gone, "PLkept"), Some("kept"));
+        assert_eq!(list_song(&index, &gone, "MPREb_album"), Some("on_album"));
+        assert_eq!(list_song(&index, &gone, "MPREb_gone"), None);
+        assert_eq!(list_song(&index, &gone, "PLother"), None);
     }
 
     #[test]

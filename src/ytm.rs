@@ -7,7 +7,7 @@ use std::collections::HashSet;
 use serde_json::{Value, json};
 
 use crate::backend::{ArtistPage, ArtistReleaseLoad, ArtistReleasePage, ArtistReleaseShelf, ArtistReleaseSource, Collection};
-use crate::model::{Card, Chip, Link, Shelf, ShelfKind, Target, Thumb, Track};
+use crate::model::{BrowseLink, Card, Chip, Link, RadioChip, Shelf, ShelfKind, Target, Thumb, Track};
 use crate::ytmapi::Api;
 use crate::webmusic::Session;
 
@@ -57,6 +57,11 @@ pub fn is_show(id: &str) -> bool {
     id.starts_with(SHOW_PREFIX)
 }
 
+/// A podcast episode: its show stands where a song's artist does.
+pub fn is_episode(t: &Track) -> bool {
+    t.artists.iter().any(|a| a.id.as_deref().is_some_and(is_show))
+}
+
 fn parse_home_with(v: &Value, include_videos: bool) -> HomePage {
     let sec = &v["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"];
     let chips = arr(&sec["header"]["chipCloudRenderer"]["chips"])
@@ -89,6 +94,61 @@ pub async fn home_more(api: &Api, token: &str, auth: bool, videos: bool) -> anyh
 fn parse_home_more(v: &Value, videos: bool) -> HomePage {
     let sec = &v["continuationContents"]["sectionListContinuation"];
     HomePage { chips: vec![], shelves: shelves(&sec["contents"], videos), continuation: continuation(sec), videos }
+}
+
+// --------------------------------------------------------------- listen again
+
+/// The page the Listen again shelf's More button opens, whatever its title's language.
+pub const LISTEN_AGAIN: &str = "FEmusic_listen_again";
+
+/// Listen again's own page: the longer list of songs, albums and playlists its Home shelf's
+/// More button opens, a page at a time.
+pub struct ListenAgainPage {
+    pub cards: Vec<Card>,
+    pub continuation: Option<String>,
+}
+
+/// Listen again's first page. `params`: the ones its More link carries, if any.
+pub async fn listen_again(api: &Api, params: Option<&str>, auth: bool) -> anyhow::Result<ListenAgainPage> {
+    let mut body = json!({ "browseId": LISTEN_AGAIN });
+    if let Some(params) = params {
+        body["params"] = json!(params);
+    }
+    parse_listen_again(&api.call("browse", body, auth).await?)
+}
+
+/// The page after `token` of Listen again's own page.
+pub async fn listen_again_more(api: &Api, token: &str, auth: bool) -> anyhow::Result<ListenAgainPage> {
+    let v = api.call("browse", json!({ "continuation": token }), auth).await?;
+    let (items, continuation) = grid_continuation_items(&v).unwrap_or_default();
+    Ok(ListenAgainPage { cards: listen_again_cards(items), continuation })
+}
+
+/// Listen again's list is one grid of cards (songs, albums and playlists) in the page's
+/// section list. Its next page is the grid's continuation. The grid can come in either form
+/// its Home shelf does (see [`shelf_with`] and [`grid_shelf`]). A page in neither is an
+/// error, not an empty list.
+fn parse_listen_again(v: &Value) -> anyhow::Result<ListenAgainPage> {
+    let sections = arr(&v["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"]);
+    let mut page = ListenAgainPage { cards: Vec::new(), continuation: None };
+    let mut empty = false;
+    // A section can be wrapped, as the note on an empty page is.
+    for s in sections.iter().flat_map(|s| std::iter::once(s).chain(arr(&s["itemSectionRenderer"]["contents"]))) {
+        empty |= !s["messageRenderer"].is_null();
+        for (grid, items) in [("gridRenderer", "items"), ("musicGridCarouselShelfViewModel", "contents"), ("musicCarouselShelfRenderer", "contents")] {
+            let Some(items) = s[grid][items].as_array() else { continue };
+            empty |= items.is_empty();
+            page.cards.extend(listen_again_cards(items));
+            page.continuation = page.continuation.or_else(|| continuation(&s[grid])).or_else(|| item_token(items));
+        }
+    }
+    anyhow::ensure!(empty || !page.cards.is_empty() || page.continuation.is_some(), "Listen again came in a form that can't be read");
+    Ok(page)
+}
+
+/// Listen again's cards, in either form YouTube Music sends them.
+fn listen_again_cards(items: &[Value]) -> Vec<Card> {
+    items.iter().filter_map(|i| two_row(&i["musicTwoRowItemRenderer"]).or_else(|| lockup_card(&i["lockupViewModel"]))).collect()
 }
 
 // --------------------------------------------------------------- moods & genres
@@ -329,7 +389,7 @@ fn top_card(r: &Value) -> Option<Card> {
             Target::Song(Track {
                 id: id.to_owned(),
                 title: title.clone(),
-                artists: artist_links(sub),
+                artists: artists_or_show(sub),
                 duration: runs(sub).filter_map(|run| run["text"].as_str()).filter(|s| looks_like_duration(s)).find_map(parse_duration),
                 thumbs: thumbs.clone(),
                 music_video: music_video(&[nav]),
@@ -345,7 +405,7 @@ fn top_card(r: &Value) -> Option<Card> {
     }
     let album = matches!(target, Target::Song(_)).then(|| menu_album(&r["menu"])).flatten();
     let round = matches!(target, Target::Artist(_));
-    Some(Card { title, subtitle: text(sub).unwrap_or_default(), thumbs, target, round, links: artist_links(sub), album })
+    Some(Card { title, subtitle: text(sub).unwrap_or_default(), thumbs, target, round, links: artists_or_show(sub), album })
 }
 
 /// `auth`: as the signed-in account, which adds the query to its search history.
@@ -442,7 +502,7 @@ fn parse_scoped(v: &Value) -> ScopedResults {
 pub struct Suggestion {
     pub text: String,
     /// A past search of the signed-in account: the token that removes it from the
-    /// account's search history.
+    /// account's search history. Signed out, the search itself, kept on this computer.
     pub forget: Option<String>,
 }
 
@@ -1004,9 +1064,10 @@ fn credit_name(name: &str) -> String {
 /// A playlist (including mixes and Liked Music), with up to `limit` tracks (`None`: all of them).
 pub async fn playlist(api: &Api, id: &str, auth: bool, limit: Option<usize>) -> anyhow::Result<Collection> {
     let (mut pl, mut token, limit) = playlist_start(api, id, auth, limit).await?;
+    let show = pl.show();
     while pl.tracks.len() < limit {
         let Some(t) = token.take() else { break };
-        let (more, ids, next) = playlist_more(api, &t, auth).await?;
+        let (more, ids, next) = playlist_more(api, &t, auth, show.as_ref()).await?;
         if more.is_empty() {
             break;
         }
@@ -1124,16 +1185,17 @@ fn parse_library_artist(v: &Value, id: &str) -> (Collection, Option<String>) {
 }
 
 /// The playlist page after `token`: its songs, their entry ids, and the next token.
-/// Each page names the next, so they can only be read one after another.
-pub async fn playlist_more(api: &Api, token: &str, auth: bool) -> anyhow::Result<(Vec<Track>, Vec<Option<String>>, Option<String>)> {
-    playlist_more_as(api, token, api.account().filter(|_| auth).as_deref()).await
+/// Each page names the next, so they can only be read one after another. `show`: the
+/// podcast show whose list it is ([`Collection::show`]), which only the first page names.
+pub async fn playlist_more(api: &Api, token: &str, auth: bool, show: Option<&Link>) -> anyhow::Result<(Vec<Track>, Vec<Option<String>>, Option<String>)> {
+    playlist_more_as(api, token, api.account().filter(|_| auth).as_deref(), show).await
 }
 
 /// Like [`playlist_more`], as `account` (`None`: anonymously).
-pub async fn playlist_more_as(api: &Api, token: &str, account: Option<&Session>) -> anyhow::Result<(Vec<Track>, Vec<Option<String>>, Option<String>)> {
+pub async fn playlist_more_as(api: &Api, token: &str, account: Option<&Session>, show: Option<&Link>) -> anyhow::Result<(Vec<Track>, Vec<Option<String>>, Option<String>)> {
     let v = api.call_with("browse", json!({ "continuation": token }), account).await?;
     // Taken for the end, a page of another shape would cut the list short.
-    playlist_continuation(&v).ok_or_else(|| anyhow::anyhow!("a playlist page with no songs list"))
+    playlist_continuation(&v, show).ok_or_else(|| anyhow::anyhow!("a playlist page with no songs list"))
 }
 
 /// The page, the next page's token, and the song count from the header.
@@ -1156,28 +1218,27 @@ fn parse_playlist(v: &Value, id: &str) -> Option<(Collection, Option<String>, Op
     let count = count.or(Some(tracks.len() as u64));
     let thumb = &h["thumbnail"];
     let thumb = if thumb["musicThumbnailRenderer"].is_null() { &thumb["croppedSquareThumbnailRenderer"] } else { &thumb["musicThumbnailRenderer"] };
-    Some((
-        Collection {
-            id: id.to_owned(),
-            is_album: false,
-            save_id: None,
-            mix: mix(h),
-            title: text(&h["title"])?,
-            subtitle: sub.join(" • "),
-            count,
-            artists: owners.into_iter().filter(|o| o.id.is_some()).collect(),
-            description: text(&h["description"]["musicDescriptionShelfRenderer"]["description"]),
-            thumbs: thumbs(thumb),
-            tracks,
-            album_credit_videos: Vec::new(),
-            set_ids,
-            owned: owned(two),
-            sorts: sorts(shelf),
-            suggestions_token: suggestions_token(v),
-        },
-        token,
+    let mut c = Collection {
+        id: id.to_owned(),
+        is_album: false,
+        save_id: None,
+        mix: mix(h),
+        title: text(&h["title"])?,
+        subtitle: sub.join(" • "),
         count,
-    ))
+        artists: owners.into_iter().filter(|o| o.id.is_some()).collect(),
+        description: text(&h["description"]["musicDescriptionShelfRenderer"]["description"]),
+        thumbs: thumbs(thumb),
+        tracks,
+        album_credit_videos: Vec::new(),
+        set_ids,
+        owned: owned(two),
+        sorts: sorts(shelf),
+        suggestions_token: suggestions_token(v),
+    };
+    let show = c.show();
+    name_show(&mut c.tracks, show.as_ref());
+    Some((c, token, count))
 }
 
 /// Your own playlist's sort menu, with what each order sends to save it. Other lists'
@@ -1287,11 +1348,22 @@ fn suggested_songs(shelf: &Value) -> SuggestedSongs {
 /// A page of a list's songs: the songs, their entry ids, and the next page's token.
 type ListPage = (Vec<Track>, Vec<Option<String>>, Option<String>);
 
-/// A next page's songs; none when it isn't a page of songs.
-fn playlist_continuation(v: &Value) -> Option<ListPage> {
+/// A podcast show's own page names the show in its header, not on each episode: they get it
+/// here, as they have it everywhere else.
+fn name_show(tracks: &mut [Track], show: Option<&Link>) {
+    let Some(show) = show else { return };
+    for t in tracks.iter_mut().filter(|t| t.artists.is_empty()) {
+        t.artists.push(show.clone());
+    }
+}
+
+/// A next page's songs; none when it isn't a page of songs. `show` as for [`playlist_more`].
+fn playlist_continuation(v: &Value, show: Option<&Link>) -> Option<ListPage> {
     let items = &v["onResponseReceivedActions"][0]["appendContinuationItemsAction"]["continuationItems"];
     if !items.is_null() {
-        return Some(list_page(arr(items)));
+        let (mut tracks, ids, token) = list_page(arr(items));
+        name_show(&mut tracks, show);
+        return Some((tracks, ids, token));
     }
     let cont = &v["continuationContents"];
     // A podcast show's episodes continue as a plain shelf.
@@ -1299,7 +1371,8 @@ fn playlist_continuation(v: &Value) -> Option<ListPage> {
     if shelf.is_null() {
         return None;
     }
-    let (tracks, ids, token) = list_page(arr(&shelf["contents"]));
+    let (mut tracks, ids, token) = list_page(arr(&shelf["contents"]));
+    name_show(&mut tracks, show);
     Some((tracks, ids, token.or_else(|| continuation(shelf))))
 }
 
@@ -1529,20 +1602,35 @@ pub async fn comments(api: &Api, video_id: &str, auth: bool) -> anyhow::Result<O
 }
 
 /// The lyrics YouTube Music shows on a song's Lyrics tab (licensed from Musixmatch or
-/// LyricFind), as plain text: a signed-out client gets them without timing. `None`: the
-/// song has no lyrics there. Signed out, so looking them up leaves no trace on the account.
-pub async fn lyrics(api: &Api, video_id: &str) -> anyhow::Result<Option<String>> {
+/// LyricFind), and whether every request for them was answered. The web player's page has
+/// them as plain text, the mobile app's with each line's time. Signed out, so looking them
+/// up leaves no trace on the account.
+pub async fn lyrics(api: &Api, video_id: &str, song_ms: i32) -> anyhow::Result<(Vec<crate::lyrics::Lyrics>, bool)> {
     let watch = api.call("next", json!({ "videoId": video_id }), false).await?;
     let tabs = &watch["contents"]["singleColumnMusicWatchNextResultsRenderer"]["tabbedRenderer"]["watchNextTabbedResultsRenderer"]["tabs"];
     // The Lyrics tab by its page (`MPLY…`), whatever language the tab's title is in.
-    let Some(id) = arr(tabs).iter().filter_map(|t| t["tabRenderer"]["endpoint"]["browseEndpoint"]["browseId"].as_str()).find(|id| id.starts_with("MPLY")) else { return Ok(None) };
-    let page = api.call("browse", json!({ "browseId": id }), false).await?;
+    let Some(id) = arr(tabs).iter().filter_map(|t| t["tabRenderer"]["endpoint"]["browseEndpoint"]["browseId"].as_str()).find(|id| id.starts_with("MPLY")) else { return Ok((vec![], true)) };
+    let http = crate::proxy::http();
+    let (page, timed) = tokio::join!(api.call("browse", json!({ "browseId": id }), false), crate::innertube::timed_lyrics(&http, id));
+    Ok(tab_lyrics(page, timed, song_ms))
+}
+
+/// The lyrics in a Lyrics tab's web page and in the mobile app's (`timed`), and whether
+/// both answered.
+fn tab_lyrics(page: anyhow::Result<Value>, timed: anyhow::Result<Value>, song_ms: i32) -> (Vec<crate::lyrics::Lyrics>, bool) {
+    let answered = page.is_ok() && timed.is_ok();
+    let [page, timed] = [page, timed].map(|r| {
+        r.unwrap_or_else(|e| {
+            log::info!("youtube lyrics: {e:#}");
+            Value::Null
+        })
+    });
     let text: String = arr(&page["contents"]["sectionListRenderer"]["contents"])
         .iter()
         .flat_map(|s| arr(&s["musicDescriptionShelfRenderer"]["description"]["runs"]))
         .filter_map(|r| r["text"].as_str())
         .collect();
-    Ok(Some(text).filter(|t| !t.trim().is_empty()))
+    (crate::lyrics::from_youtube(&text, &timed, song_ms), answered)
 }
 
 /// The `browseId` of a song's Related tab (`MPTR…`) from a `next` response.
@@ -1697,9 +1785,16 @@ fn parse_credits(v: &Value) -> Vec<Credit> {
         .collect()
 }
 
+/// A radio's songs, and the chips for other mixes from the same song.
+#[derive(Default)]
+pub struct Radio {
+    pub tracks: Vec<Track>,
+    pub chips: Vec<RadioChip>,
+}
+
 /// A song's radio, or with `mix` a list's own (an album's, playlist's or artist's, from
-/// its page), as YouTube Music's Start mix plays it.
-pub async fn radio(api: &Api, video_id: &str, mix: Option<&str>, auth: bool, limit: usize) -> anyhow::Result<Vec<Track>> {
+/// its page), as YouTube Music's Start mix plays it, or a chip's (`RadioChip`).
+pub async fn radio(api: &Api, video_id: &str, mix: Option<&str>, auth: bool, limit: usize) -> anyhow::Result<Radio> {
     let body = match mix {
         Some(mix) => json!({ "playlistId": mix, "params": "wAEB", "enablePersistentPlaylistPanel": true, "isAudioOnly": true }),
         None => json!({
@@ -1711,10 +1806,12 @@ pub async fn radio(api: &Api, video_id: &str, mix: Option<&str>, auth: bool, lim
         }),
     };
     let v = api.call("next", body, auth).await?;
-    let panel = &v["contents"]["singleColumnMusicWatchNextResultsRenderer"]["tabbedRenderer"]["watchNextTabbedResultsRenderer"]["tabs"][0]
-        ["tabRenderer"]["content"]["musicQueueRenderer"]["content"]["playlistPanelRenderer"];
-    let (mut items, mut token) = panel_page(panel);
-    while radio_tracks(&items).count() < limit {
+    let queue = &v["contents"]["singleColumnMusicWatchNextResultsRenderer"]["tabbedRenderer"]["watchNextTabbedResultsRenderer"]["tabs"][0]
+        ["tabRenderer"]["content"]["musicQueueRenderer"];
+    let (mut items, mut token) = panel_page(&queue["content"]["playlistPanelRenderer"]);
+    // A chip's first page is enough: its next ones are mostly the same songs again.
+    let chip = mix.is_some_and(is_chip_mix);
+    while !chip && radio_tracks(&items, chip).count() < limit {
         let Some(t) = token.take() else { break };
         let body = json!({ "continuation": t, "enablePersistentPlaylistPanel": true, "isAudioOnly": true });
         let v = api.call("next", body, auth).await?;
@@ -1725,12 +1822,30 @@ pub async fn radio(api: &Api, video_id: &str, mix: Option<&str>, auth: bool, lim
         items.extend(more);
         token = next;
     }
-    Ok(radio_tracks(&items).cloned().collect())
+    Ok(Radio { tracks: radio_tracks(&items, chip).cloned().collect(), chips: radio_chips(queue) })
 }
 
-/// A radio's songs, without its videos (`is_video`); all of it when it's videos only.
-fn radio_tracks(items: &[(Track, bool)]) -> impl Iterator<Item = &Track> {
-    let songs = items.iter().any(|(_, video)| !video);
+/// The chips over a radio's songs (its `musicQueueRenderer`), without any that play no mix.
+fn radio_chips(queue: &Value) -> Vec<RadioChip> {
+    arr(&queue["subHeaderChipCloud"]["chipCloudRenderer"]["chips"])
+        .iter()
+        .map(|c| &c["chipCloudChipRenderer"])
+        .filter_map(|c| {
+            let mix = c["navigationEndpoint"]["queueUpdateCommand"]["fetchContentsCommand"]["watchEndpoint"]["playlistId"].as_str()?;
+            Some(RadioChip { title: text(&c["text"])?, mix: mix.to_owned(), selected: c["isSelected"].as_bool().unwrap_or(false) })
+        })
+        .collect()
+}
+
+/// Whether a mix is a chip's other than All, whose mix is the song's radio.
+fn is_chip_mix(id: &str) -> bool {
+    id.starts_with("RDAT")
+}
+
+/// A radio's songs, without its videos (`is_video`); all of it when it's videos only, or a
+/// chip's (`chip`), which is mostly videos: each plays as its song, as anywhere else.
+fn radio_tracks(items: &[(Track, bool)], chip: bool) -> impl Iterator<Item = &Track> {
+    let songs = !chip && items.iter().any(|(_, video)| !video);
     items.iter().filter(move |(_, video)| !songs || !video).map(|(t, _)| t)
 }
 
@@ -1787,17 +1902,29 @@ pub struct Charts {
     pub playlists: Vec<Card>,
     /// Channel IDs of the chart's top artists.
     pub artists: Vec<String>,
+    /// The countries with charts of their own, and [`GLOBAL`], each with whether these are its.
+    pub countries: Vec<(String, bool)>,
 }
 
-/// Charts for the country in Settings › Song info, or the global ones where YouTube Music
-/// has none for it.
-pub async fn charts(api: &Api) -> anyhow::Result<Charts> {
-    let body = json!({ "browseId": "FEmusic_charts", "params": "sgYPRkVtdXNpY19leHBsb3Jl", "formData": { "selectedValues": [api.locale().gl] } });
+/// The code of the charts for the whole world.
+pub const GLOBAL: &str = "ZZ";
+
+/// Charts for `country`, else the one in Settings › Song info, or the global ones where
+/// YouTube Music has none for it.
+pub async fn charts(api: &Api, country: Option<&str>) -> anyhow::Result<Charts> {
+    let body = json!({ "browseId": "FEmusic_charts", "params": "sgYPRkVtdXNpY19leHBsb3Jl", "formData": { "selectedValues": [country.unwrap_or(api.locale().gl)] } });
     Ok(parse_charts(&api.call("browse", body, false).await?))
 }
 
 fn parse_charts(v: &Value) -> Charts {
-    let mut c = Charts { top: Vec::new(), playlists: Vec::new(), artists: Vec::new() };
+    let countries = arr(&v["frameworkUpdates"]["entityBatchUpdate"]["mutations"])
+        .iter()
+        .map(|m| &m["payload"]["musicFormBooleanChoice"])
+        .filter_map(|c| Some((c["opaqueToken"].as_str()?.to_owned(), c["selected"] == true)))
+        // Only those the app has a name for.
+        .filter(|(code, _)| code == GLOBAL || crate::locale::country(code).is_some())
+        .collect();
+    let mut c = Charts { top: Vec::new(), playlists: Vec::new(), artists: Vec::new(), countries };
     let sections = &v["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"];
     for s in arr(sections) {
         for i in arr(&s["musicCarouselShelfRenderer"]["contents"]).iter().filter(|i| !is_video(i)) {
@@ -2059,17 +2186,48 @@ fn find_key<'a>(v: &'a Value, key: &str) -> Option<&'a Value> {
     }
 }
 
+/// A page of listening history (`Library > History`), with the token for older plays.
+pub struct HistoryPage {
+    pub tracks: Vec<Track>,
+    pub continuation: Option<String>,
+}
+
 /// Recently played, newest first, each song once.
-pub async fn history(api: &Api) -> anyhow::Result<Vec<Track>> {
+pub async fn history(api: &Api) -> anyhow::Result<HistoryPage> {
     let v = api.call_signed_in("browse", json!({ "browseId": "FEmusic_history", "params": "oggECgIIAQ%3D%3D" })).await?;
-    let sections = &v["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"]["contents"];
+    Ok(parse_history_page(&v))
+}
+
+/// The next page of listening history, from `token`.
+pub async fn history_more(api: &Api, token: &str) -> anyhow::Result<HistoryPage> {
+    let v = api.call_signed_in("browse", json!({ "continuation": token })).await?;
+    Ok(parse_history_page(&v))
+}
+
+/// Reads a page of history in any form it comes in: the first page's groups (Today,
+/// Yesterday...), the next ones', or rows alone. Every group's songs count, whichever of them
+/// has the token.
+fn parse_history_page(v: &Value) -> HistoryPage {
+    let first = &v["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"];
+    let next = &v["continuationContents"]["sectionListContinuation"];
+    let lone = &v["continuationContents"]["musicShelfContinuation"];
+    let appended = arr(&v["onResponseReceivedActions"][0]["appendContinuationItemsAction"]["continuationItems"]);
+    let sections = || arr(&first["contents"]).iter().chain(arr(&next["contents"])).chain(appended);
+    let shelves = || sections().map(|s| &s["musicShelfRenderer"]).chain([lone]);
     let mut seen = std::collections::HashSet::new();
-    Ok(arr(sections)
-        .iter()
-        .flat_map(|s| arr(&s["musicShelfRenderer"]["contents"]))
+    let tracks = shelves()
+        .flat_map(|s| arr(&s["contents"]))
+        .chain(appended)
         .filter_map(|i| list_item(&i["musicResponsiveListItemRenderer"]))
         .filter(|t| seen.insert(t.id.clone()))
-        .collect())
+        .collect();
+    // The list's own token goes on with the groups after these; a group's, only with that one.
+    let continuation = [first, next]
+        .into_iter()
+        .find_map(|list| continuation(list).or_else(|| item_token(arr(&list["contents"]))))
+        .or_else(|| item_token(appended))
+        .or_else(|| shelves().filter_map(|s| continuation(s).or_else(|| item_token(arr(&s["contents"])))).next_back());
+    HistoryPage { tracks, continuation }
 }
 
 /// Songs the account uploaded (Library > Uploads on music.youtube.com).
@@ -2727,9 +2885,9 @@ fn speed_dials() -> std::sync::RwLockWriteGuard<'static, std::collections::HashM
     SPEED_DIAL.write().unwrap_or_else(|e| e.into_inner())
 }
 
-/// The key a card's pin toggle is kept under: its target, whose kind tells apart the ids
-/// that could repeat.
-fn speed_dial_key(target: &Target) -> String {
+/// The key a card's pin toggle or Not interested is kept under: its target, whose kind tells
+/// apart the ids that could repeat.
+pub fn target_key(target: &Target) -> String {
     match target {
         Target::Song(t) => format!("v:{}", t.id),
         Target::Album(id) => format!("b:{id}"),
@@ -2741,7 +2899,7 @@ fn speed_dial_key(target: &Target) -> String {
 /// Whether the item is pinned to the Speed dial, as the last Listen again card that showed
 /// it said; `None`: no card has carried a pin toggle for it, so its menu offers none.
 pub fn speed_dial(target: &Target) -> Option<bool> {
-    SPEED_DIAL.read().unwrap_or_else(|e| e.into_inner()).get(&speed_dial_key(target)).map(|t| t.pinned)
+    SPEED_DIAL.read().unwrap_or_else(|e| e.into_inner()).get(&target_key(target)).map(|t| t.pinned)
 }
 
 /// [`speed_dial`] for a song's menu, which knows the song by its id.
@@ -2757,7 +2915,7 @@ pub fn forget_speed_dial() {
 /// Keep a card's pin toggle, if its menu carries one: only Listen again's do.
 fn note_speed_dial(target: &Target, menu: &Value) {
     if let Some(t) = parse_speed_dial(menu) {
-        speed_dials().insert(speed_dial_key(target), t);
+        speed_dials().insert(target_key(target), t);
     }
 }
 
@@ -2782,7 +2940,7 @@ fn parse_speed_dial(menu: &Value) -> Option<SpeedDial> {
 /// Pin a Listen again item to the Speed dial, or unpin it, by the toggle its card's menu
 /// carried. Already as asked: nothing to do.
 pub async fn set_speed_dial(api: &Api, target: &Target, pinned: bool) -> anyhow::Result<()> {
-    let key = speed_dial_key(target);
+    let key = target_key(target);
     let (toggle, token) = {
         let toggles = SPEED_DIAL.read().unwrap_or_else(|e| e.into_inner());
         let toggle = toggles.get(&key).ok_or_else(|| anyhow::anyhow!("YouTube Music offers no Speed dial pin for this item"))?;
@@ -2800,6 +2958,20 @@ pub async fn set_speed_dial(api: &Api, target: &Target, pinned: bool) -> anyhow:
     {
         t.pinned = pinned;
     }
+    Ok(())
+}
+
+/// The token behind Not interested among a menu's `items`. It's told by its icon: its name
+/// comes in the language asked for.
+fn not_interested_token(items: &Value) -> Option<String> {
+    let entry = arr(items).iter().map(|i| &i["menuServiceItemRenderer"]).find(|i| i["icon"]["iconType"] == "NOT_INTERESTED")?;
+    entry["serviceEndpoint"]["feedbackEndpoint"]["feedbackToken"].as_str().map(str::to_owned)
+}
+
+/// Tell YouTube Music to stop recommending the item whose menu carried `token`.
+pub async fn send_not_interested(api: &Api, token: &str) -> anyhow::Result<()> {
+    let v = api.call_signed_in("feedback", json!({ "feedbackTokens": [token] })).await?;
+    anyhow::ensure!(v["feedbackResponses"][0]["isProcessed"] == true, "YouTube Music didn't take the change");
     Ok(())
 }
 
@@ -2963,7 +3135,8 @@ fn grid_is_speed_dial(g: &Value) -> bool {
 /// command names the song, album, playlist or artist. Read as card shelves like the old
 /// carousels, with the same music-video filter.
 fn grid_shelf(g: &Value, include_videos: bool) -> Option<Shelf> {
-    let speed_dial = grid_is_speed_dial(g);
+    let more = browse_link(&g["headerTrailingButton"]["buttonViewModel"]["onTap"]["innertubeCommand"]);
+    let speed_dial = grid_is_speed_dial(g) || more.as_ref().is_some_and(|more| more.id == LISTEN_AGAIN);
     let headline = g["header"]["sectionHeaderViewModel"]["headline"]["content"]
         .as_str()
         .filter(|t| !t.is_empty());
@@ -2974,9 +3147,19 @@ fn grid_shelf(g: &Value, include_videos: bool) -> Option<Shelf> {
             return None;
         })
         .to_owned();
+    let mut not_interested = std::collections::HashMap::new();
     let cards: Vec<Card> = arr(&g["contents"])
         .iter()
-        .filter_map(|i| lockup_card(&i["lockupViewModel"]))
+        .filter_map(|i| {
+            let r = &i["lockupViewModel"];
+            let card = lockup_card(r)?;
+            // A lockup's menu is the popup its ⋮ button opens.
+            let menu = &r["metadata"]["lockupMetadataViewModel"]["menuButton"]["buttonViewModel"]["onTap"]["innertubeCommand"]["openPopupAction"]["popup"]["menuPopupRenderer"];
+            if let Some(token) = not_interested_token(&menu["items"]) {
+                not_interested.insert(target_key(&card.target), token);
+            }
+            Some(card)
+        })
         .collect();
     let cards = if include_videos {
         cards
@@ -2999,6 +3182,8 @@ fn grid_shelf(g: &Value, include_videos: bool) -> Option<Shelf> {
         strap_thumb: None,
         own: false,
         speed_dial,
+        more,
+        not_interested: not_interested.into(),
         kind: ShelfKind::Cards(cards),
     })
 }
@@ -3149,8 +3334,9 @@ fn shelf_with(s: &Value, include_videos: bool, show_podcasts: bool) -> Option<Sh
     // The title is translated, so the id is what tells it apart. It carries the account's
     // own channel as its thumbnail (`own`) too, which is how it is told when neither link
     // is sent.
-    let listen_again = |ep: &Value| ep["browseEndpoint"]["browseId"].as_str() == Some("FEmusic_listen_again");
-    let speed_dial = own || listen_again(&h["moreContentButton"]["buttonRenderer"]["navigationEndpoint"]) || listen_again(&h["title"]["runs"][0]["navigationEndpoint"]);
+    let more = browse_link(&h["moreContentButton"]["buttonRenderer"]["navigationEndpoint"])
+        .or_else(|| browse_link(&h["title"]["runs"][0]["navigationEndpoint"]));
+    let speed_dial = own || more.as_ref().is_some_and(|more| more.id == LISTEN_AGAIN);
     // Music videos stay out of the feed while "Show music videos on Home" is off, which
     // empties a shelf of nothing but videos. Listen again still hides its videos when songs
     // remain, and keeps them only when filtering would leave it empty (#1048).
@@ -3162,16 +3348,33 @@ fn shelf_with(s: &Value, include_videos: bool, show_podcasts: bool) -> Option<Sh
     if items.is_empty() && speed_dial {
         items = raw.iter().collect();
     }
+    let mut not_interested = std::collections::HashMap::new();
+    let mut note = |target: &Target, r: &Value| {
+        if let Some(token) = not_interested_token(&r["menu"]["menuRenderer"]["items"]) {
+            not_interested.insert(target_key(target), token);
+        }
+    };
+    let mut song = |r: &Value, read: fn(&Value) -> Option<Track>| {
+        let t = read(r)?;
+        note(&Target::Song(t.clone()), r);
+        Some(t)
+    };
     let kind = if show_podcasts && items.iter().any(|i| !i["musicMultiRowListItemRenderer"].is_null()) {
-        let tracks: Vec<Track> = items.iter().filter_map(|i| episode(&i["musicMultiRowListItemRenderer"])).collect();
+        let tracks: Vec<Track> = items.iter().filter_map(|i| song(&i["musicMultiRowListItemRenderer"], episode)).collect();
         let rows = r["numItemsPerColumn"].as_str().and_then(|n| n.parse().ok()).unwrap_or(3);
         ShelfKind::Songs { tracks, rows, episodes: true }
     } else if items.iter().any(|i| !i["musicResponsiveListItemRenderer"].is_null()) {
-        let tracks: Vec<Track> = items.iter().filter_map(|i| list_item(&i["musicResponsiveListItemRenderer"])).collect();
+        let tracks: Vec<Track> = items.iter().filter_map(|i| song(&i["musicResponsiveListItemRenderer"], list_item)).collect();
         let rows = r["numItemsPerColumn"].as_str().and_then(|n| n.parse().ok()).unwrap_or(4);
         ShelfKind::Songs { tracks, rows, episodes: false }
     } else {
-        ShelfKind::Cards(items.iter().filter_map(|i| two_row(&i["musicTwoRowItemRenderer"])).collect())
+        let cards = items.iter().filter_map(|i| {
+            let r = &i["musicTwoRowItemRenderer"];
+            let card = two_row(r)?;
+            note(&card.target, r);
+            Some(card)
+        });
+        ShelfKind::Cards(cards.collect())
     };
     let empty = match &kind {
         ShelfKind::Cards(c) => c.is_empty(),
@@ -3179,7 +3382,14 @@ fn shelf_with(s: &Value, include_videos: bool, show_podcasts: bool) -> Option<Sh
     };
     // Only a card shelf is drawn in two rows, so the flag says what is drawn.
     let speed_dial = speed_dial && matches!(&kind, ShelfKind::Cards(_));
-    (!empty).then_some(Shelf { title, strapline, strap_thumb, own, speed_dial, kind })
+    (!empty).then_some(Shelf { title, strapline, strap_thumb, own, speed_dial, more, not_interested: not_interested.into(), kind })
+}
+
+/// The browse page a navigation endpoint opens, when it opens one.
+fn browse_link(nav: &Value) -> Option<BrowseLink> {
+    let browse = &nav["browseEndpoint"];
+    let id = browse["browseId"].as_str().filter(|id| !id.is_empty())?;
+    Some(BrowseLink { id: id.to_owned(), params: browse["params"].as_str().filter(|p| !p.is_empty()).map(str::to_owned) })
 }
 
 /// The album a menu's Go to album opens: a song card's only mention of its album.
@@ -3203,7 +3413,7 @@ fn two_row(r: &Value) -> Option<Card> {
         Target::Song(Track {
             id: video_id.to_owned(),
             title: title.clone(),
-            artists: artist_links(&r["subtitle"]),
+            artists: artists_or_show(&r["subtitle"]),
             album: None,
             duration: None,
             thumbs: thumbs.clone(),
@@ -3228,7 +3438,7 @@ fn two_row(r: &Value) -> Option<Card> {
     }
     let round = matches!(target, Target::Artist(_));
     let album = matches!(target, Target::Song(_)).then(|| menu_album(&r["menu"])).flatten();
-    Some(Card { title, subtitle, thumbs, target, round, links: artist_links(&r["subtitle"]), album })
+    Some(Card { title, subtitle, thumbs, target, round, links: artists_or_show(&r["subtitle"]), album })
 }
 
 /// What a browse endpoint opens.
@@ -3417,6 +3627,11 @@ fn list_item(r: &Value) -> Option<Track> {
         }
         in_artists = false;
     }
+    // An episode names its show where a song names its artists, sometimes after its date.
+    let shows = col(1).map(show_links).unwrap_or_default();
+    if !shows.is_empty() {
+        artists = shows;
+    }
     // Playlist rows carry the length ("3:45") in a fixed column.
     if let Some(d) = r["fixedColumns"][0]["musicResponsiveListItemFixedColumnRenderer"]["text"]["runs"][0]["text"].as_str().and_then(parse_duration) {
         duration = Some(d);
@@ -3445,7 +3660,7 @@ fn panel_item(r: &Value) -> Option<Track> {
     let id = r["videoId"].as_str()?.to_owned();
     let title = text(&r["title"])?;
     let byline = &r["longBylineText"];
-    let mut artists = artist_links(byline);
+    let mut artists = artists_or_show(byline);
     if artists.is_empty()
         && let Some(name) = runs(byline).next().and_then(|r| r["text"].as_str())
     {
@@ -3469,6 +3684,13 @@ fn panel_item(r: &Value) -> Option<Track> {
         explicit: explicit(&r["badges"]),
         stands_for: None,
     })
+}
+
+/// The artists linked in a line of text, or the show when there are none: an episode names
+/// it there, and is told apart by it.
+fn artists_or_show(v: &Value) -> Vec<Link> {
+    let artists = artist_links(v);
+    if artists.is_empty() { show_links(v) } else { artists }
 }
 
 fn artist_links(v: &Value) -> Vec<Link> {
@@ -3693,6 +3915,7 @@ fn upload_page(run: &Value) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lyrics::Provider;
 
     /// A description in runs as YouTube Music sends an artist's (Justin Hayward's, 2026-12-18):
     /// the addresses shortened for show, the whole ones in the runs' links.
@@ -3897,6 +4120,16 @@ mod tests {
     }
 
     #[test]
+    fn charts_list_the_countries_that_have_them() {
+        let choice = |code: &str, on: bool| json!({"payload": {"musicFormBooleanChoice": {"opaqueToken": code, "selected": on}}});
+        let page = json!({"frameworkUpdates": {"entityBatchUpdate": {"mutations": [
+            {"payload": {"musicForm": {"id": "menu"}}}, choice("VN", true), choice("ZZ", false), choice("JP", false), choice("??", false)
+        ]}}});
+        assert_eq!(parse_charts(&page).countries, [("VN".to_owned(), true), (GLOBAL.to_owned(), false), ("JP".to_owned(), false)]);
+        assert!(parse_charts(&json!({})).countries.is_empty());
+    }
+
+    #[test]
     fn moods_and_genres_are_read_with_their_categories() {
         let button = |name: &str, params: &str| json!({"musicNavigationButtonRenderer": {"buttonText": {"runs": [{"text": name}]}, "solid": {"leftStripeColor": 4288988671u64},
             "clickCommand": {"browseEndpoint": {"browseId": "FEmusic_moods_and_genres_category", "params": params}}}});
@@ -4091,10 +4324,10 @@ mod tests {
         assert_eq!(token.as_deref(), Some("next-page"));
         // The later pages continue as a playlist's do.
         let more = json!({"continuationContents": {"musicShelfContinuation": {"contents": [song]}}});
-        let (tracks, _, next) = playlist_continuation(&more).unwrap();
+        let (tracks, _, next) = playlist_continuation(&more, None).unwrap();
         assert_eq!((tracks.len(), next), (1, None));
         // A page of some other shape isn't taken for the end of the list.
-        assert!(playlist_continuation(&json!({"responseContext": {}})).is_none());
+        assert!(playlist_continuation(&json!({"responseContext": {}}), None).is_none());
         // Nothing saved yet: a message where the shelf would be, and no songs.
         let (c, token) = parse_library_songs(&page(json!({"itemSectionRenderer": {"contents": [{"messageRenderer": {}}]}})));
         assert!(c.tracks.is_empty() && token.is_none());
@@ -4567,6 +4800,21 @@ mod tests {
     }
 
     #[test]
+    fn a_radios_chips_each_name_their_mix() {
+        let chip = |title: &str, selected: bool, command: Value| json!({"chipCloudChipRenderer": {"text": {"runs": [{"text": title}]}, "isSelected": selected, "navigationEndpoint": command}});
+        let plays = |mix: &str| json!({"queueUpdateCommand": {"fetchContentsCommand": {"watchEndpoint": {"playlistId": mix, "params": "ggU4"}}}});
+        let queue = json!({"subHeaderChipCloud": {"chipCloudRenderer": {"chips": [
+            chip("All", true, plays("RDAMVMdQw4w9WgXcQ")),
+            chip("Discover", false, plays("RDATiXvdQw4w9WgXcQ")),
+            chip("Not a mix", false, json!({"browseEndpoint": {"browseId": "FEmusic_home"}})),
+        ]}}});
+        let chips = radio_chips(&queue);
+        let shown: Vec<_> = chips.iter().map(|c| (c.title.as_str(), c.mix.as_str(), c.selected)).collect();
+        assert_eq!(shown, [("All", "RDAMVMdQw4w9WgXcQ", true), ("Discover", "RDATiXvdQw4w9WgXcQ", false)]);
+        assert!(radio_chips(&json!({"content": {}})).is_empty());
+    }
+
+    #[test]
     fn radio_item() {
         let v: Value = serde_json::from_str(PANEL_ITEM).unwrap();
         let t = panel_item(&v["playlistPanelVideoRenderer"]).unwrap();
@@ -4915,8 +5163,29 @@ mod tests {
     #[ignore]
     async fn lyrics_live() {
         let api = crate::ytmapi::Api::new(&std::env::temp_dir().join("ytm-rs-lyrics-test"));
-        let text = lyrics(&api, "fJ9rUzIMcZQ").await.unwrap().expect("Bohemian Rhapsody has lyrics");
-        assert!(text.starts_with("Is this the real life?"), "{text}");
+        let (got, answered) = lyrics(&api, "BSTsnWoslP4", 355_000).await.unwrap();
+        assert!(answered);
+        let first = |l: &crate::lyrics::Lyrics| l.lines.iter().find(|l| !l.instrumental).map(|l| l.text.clone()).unwrap_or_default();
+        assert_eq!(got.iter().map(|l| l.provider).collect::<Vec<_>>(), [Provider::YoutubeSynced, Provider::YoutubePlain]);
+        assert!(got.iter().all(|l| first(l).starts_with("Is this the real life?")), "{got:?}");
+    }
+
+    /// A Lyrics tab request that failed leaves what the other one found, and says one
+    /// didn't answer, so the song is looked up again rather than kept without it.
+    #[test]
+    fn a_failed_lyrics_request_leaves_the_other_ones_lyrics() {
+        let page = || json!({"contents": {"sectionListRenderer": {"contents": [{"musicDescriptionShelfRenderer": {"description": {"runs": [{"text": "One\nTwo"}]}}}]}}});
+        let line = json!([{"lyricLine": "One", "cueRange": {"startTimeMilliseconds": "1000", "endTimeMilliseconds": "2000"}}]);
+        let timed = || json!({"contents": {"elementRenderer": {"newElement": {"type": {"componentType": {"model": {"timedLyricsModel": {"lyricsData": {"timedLyricsData": line}}}}}}}}});
+        let failed = || Err(anyhow::anyhow!("timed out"));
+        let found = |page, timed| {
+            let (got, answered) = tab_lyrics(page, timed, 3000);
+            (got.iter().map(|l| l.provider).collect::<Vec<_>>(), answered)
+        };
+        assert_eq!(found(Ok(page()), Ok(timed())), (vec![Provider::YoutubeSynced, Provider::YoutubePlain], true));
+        assert_eq!(found(Ok(page()), failed()), (vec![Provider::YoutubePlain], false));
+        assert_eq!(found(failed(), Ok(timed())), (vec![Provider::YoutubeSynced], false));
+        assert_eq!(found(Ok(page()), Ok(Value::Null)), (vec![Provider::YoutubePlain], true));
     }
 
     /// Asks the Android VR client for a real album (no sign-in). Run alone:
@@ -5525,6 +5794,87 @@ mod tests {
     }
 
     #[test]
+    fn a_shelf_keeps_the_page_its_more_button_opens() {
+        let card = json!({"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Mellow"}]}, "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_x",
+            "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}});
+        let shelf_with = |header: Value| json!({"musicCarouselShelfRenderer": {"header": {"musicCarouselShelfBasicHeaderRenderer": header}, "contents": [card.clone()]}});
+        let more = json!({"title": {"runs": [{"text": "Listen again"}]},
+            "moreContentButton": {"buttonRenderer": {"navigationEndpoint": {"browseEndpoint": {"browseId": "FEmusic_listen_again", "params": "ggMCCAI%3D"}}}}});
+        assert_eq!(
+            shelf(&shelf_with(more), false).unwrap().more,
+            Some(BrowseLink { id: "FEmusic_listen_again".into(), params: Some("ggMCCAI%3D".into()) })
+        );
+        // Without a More button, the title's link is kept instead.
+        let linked = json!({"title": {"runs": [{"text": "Listen again",
+            "navigationEndpoint": {"browseEndpoint": {"browseId": "FEmusic_listen_again"}}}]}});
+        assert_eq!(shelf(&shelf_with(linked), false).unwrap().more, Some(BrowseLink { id: "FEmusic_listen_again".into(), params: None }));
+        // One that only plays the shelf opens no page.
+        let play = json!({"title": {"runs": [{"text": "Quick picks"}]},
+            "moreContentButton": {"buttonRenderer": {"navigationEndpoint": {"watchEndpoint": {"videoId": "abc"}}}}});
+        assert_eq!(shelf(&shelf_with(play), false).unwrap().more, None);
+    }
+
+    #[test]
+    fn a_grid_shelf_keeps_the_page_its_trailing_button_opens() {
+        let grid = json!({"musicGridCarouselShelfViewModel": {
+            "header": {"sectionHeaderViewModel": {"headline": {"content": "Speed dial"}}},
+            "headerTrailingButton": {"buttonViewModel": {"onTap": {"innertubeCommand": {"browseEndpoint": {"browseId": "FEmusic_listen_again", "params": "p"}}}}},
+            "contents": [{"lockupViewModel": {
+                "contentType": "LOCKUP_CONTENT_TYPE_SPEED_DIAL",
+                "metadata": {"lockupMetadataViewModel": {"title": {"content": "Mix"}}},
+                "rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {"watchPlaylistEndpoint": {"playlistId": "RD1"}}}}}
+            }}]
+        }});
+        let parsed = grid_shelf(&grid["musicGridCarouselShelfViewModel"], false).unwrap();
+        assert_eq!(parsed.more, Some(BrowseLink { id: "FEmusic_listen_again".into(), params: Some("p".into()) }));
+    }
+
+    #[test]
+    fn listen_again_page_reads_its_grid_and_its_next_page() {
+        let playlist = json!({"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Mellow"}]},
+            "navigationEndpoint": {"browseEndpoint": {"browseId": "VLRDCLAK5uy_x", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_PLAYLIST"}}}}}});
+        let song = json!({"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Song One"}]},
+            "navigationEndpoint": {"watchEndpoint": {"videoId": "abc123", "watchEndpointMusicSupportedConfigs": {"watchEndpointMusicConfig": {"musicVideoType": "MUSIC_VIDEO_TYPE_ATV"}}}}}});
+        let page = json!({"contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [
+            {"gridRenderer": {"items": [playlist, song], "continuations": [{"nextContinuationData": {"continuation": "page-2"}}]}}
+        ]}}}}]}}});
+        let parsed = parse_listen_again(&page).unwrap();
+        assert_eq!(parsed.cards.len(), 2);
+        assert_eq!(parsed.cards[0].target, Target::Playlist("RDCLAK5uy_x".into()));
+        assert!(matches!(&parsed.cards[1].target, Target::Song(t) if t.id == "abc123"));
+        assert_eq!(parsed.continuation.as_deref(), Some("page-2"));
+        // A page with no more to list has no token.
+        let last = json!({"contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [{"gridRenderer": {"items": []}}]}}}}]}}});
+        let parsed = parse_listen_again(&last).unwrap();
+        assert!(parsed.cards.is_empty() && parsed.continuation.is_none());
+    }
+
+    #[test]
+    fn listen_again_page_reads_speed_dial_cards_and_isnt_empty_when_unread() {
+        let page = |section: Value| json!({"contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [section]}}}}]}}});
+        let mix = json!({"lockupViewModel": {
+            "metadata": {"lockupMetadataViewModel": {"title": {"content": "Mix"}}},
+            "rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {"watchPlaylistEndpoint": {"playlistId": "RD1"}}}}}
+        }});
+        let more = json!({"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "page-2"}}}});
+        for section in [
+            json!({"gridRenderer": {"items": [mix, more]}}),
+            json!({"musicGridCarouselShelfViewModel": {"contents": [mix, more]}}),
+            json!({"itemSectionRenderer": {"contents": [{"gridRenderer": {"items": [mix, more]}}]}}),
+        ] {
+            let parsed = parse_listen_again(&page(section)).unwrap();
+            assert_eq!(parsed.cards.len(), 1);
+            assert_eq!(parsed.cards[0].title, "Mix");
+            assert_eq!(parsed.continuation.as_deref(), Some("page-2"));
+        }
+        let note = parse_listen_again(&page(json!({"itemSectionRenderer": {"contents": [{"messageRenderer": {}}]}}))).unwrap();
+        assert!(note.cards.is_empty());
+        assert!(parse_listen_again(&page(json!({"newRenderer": {}}))).is_err());
+        assert!(parse_listen_again(&page(json!({"gridRenderer": {"items": [{"newCard": {}}]}}))).is_err());
+        assert!(parse_listen_again(&json!({})).is_err());
+    }
+
+    #[test]
     fn speed_dial_grid_is_parsed_from_lockups() {
         let artist = |name: &str| {
             json!({"text": {"content": name, "commandRuns": [{"onTap": {"innertubeCommand": {"browseEndpoint": {
@@ -6017,6 +6367,77 @@ mod tests {
         assert_eq!(speed_dial(&Target::Album("MPREb_nopin".into())), None);
     }
 
+    /// Not interested in a Home item's menu, after the pin toggle and before the artist's own
+    /// entry, with the Undo its toast carries.
+    fn not_interested_items(token: &str) -> Value {
+        let mut items = pin_menu("KEEP", Value::Null)["menuRenderer"]["items"].take();
+        items.as_array_mut().unwrap().extend([
+            json!({"menuServiceItemRenderer": {"icon": {"iconType": "NOT_INTERESTED"}, "text": {"runs": [{"text": "Kein Interesse"}]},
+                "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": token, "actions": [{"openPopupAction": {"popup": {"notificationActionRenderer": {
+                    "actionButton": {"buttonRenderer": {"command": {"feedbackEndpoint": {"feedbackToken": "undo"}}}}}}}}]}}}}),
+            json!({"menuServiceItemRenderer": {"icon": {"iconType": "REMOVE_CIRCLE"},
+                "serviceEndpoint": {"feedbackEndpoint": {"feedbackToken": "artist"}}}}),
+        ]);
+        items
+    }
+
+    #[test]
+    fn not_interested_is_told_by_its_icon_among_a_menus_items() {
+        assert_eq!(not_interested_token(&not_interested_items("tok")).as_deref(), Some("tok"));
+        // Neither the pin, the bookmark nor the artist's entry is it.
+        assert_eq!(not_interested_token(&pin_menu("KEEP", Value::Null)["menuRenderer"]["items"]), None);
+        let mut others = not_interested_items("tok");
+        others.as_array_mut().unwrap().remove(2);
+        assert_eq!(not_interested_token(&others), None);
+        // One without a token does nothing, so it isn't offered.
+        assert_eq!(not_interested_token(&json!([{"menuServiceItemRenderer": {"icon": {"iconType": "NOT_INTERESTED"}}}])), None);
+        assert_eq!(not_interested_token(&Value::Null), None);
+    }
+
+    #[test]
+    fn a_home_shelf_keeps_not_interested_for_the_items_that_carry_it() {
+        let carousel = |items: Value| json!({"musicCarouselShelfRenderer": {
+            "header": {"musicCarouselShelfBasicHeaderRenderer": {"title": {"runs": [{"text": "Shelf"}]}}}, "contents": items}});
+        let menu = |token: &str| json!({"menuRenderer": {"items": not_interested_items(token)}});
+        let page = |id: &str, kind: &str| json!({"browseEndpoint": {"browseId": id,
+            "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": kind}}}});
+        let card = |nav: Value, menu: Value| json!({"musicTwoRowItemRenderer": {"title": {"runs": [{"text": "Card"}]}, "navigationEndpoint": nav, "menu": menu}});
+        let parsed = shelf(&carousel(json!([
+            card(page("VLPLother", "MUSIC_PAGE_TYPE_PLAYLIST"), menu("playlist")),
+            card(page("MPREb_a", "MUSIC_PAGE_TYPE_ALBUM"), menu("album")),
+            card(page("UCa", "MUSIC_PAGE_TYPE_ARTIST"), menu("artist card")),
+            card(json!({"watchEndpoint": {"videoId": "songcard001"}}), menu("song")),
+            // Your own playlist's menu has no such entry.
+            card(page("VLPLown", "MUSIC_PAGE_TYPE_PLAYLIST"), pin_menu("KEEP", Value::Null)),
+        ])), true).unwrap();
+        let token = |t: Target| parsed.not_interested.get(&target_key(&t)).map(String::as_str);
+        assert_eq!(token(Target::Playlist("PLother".into())), Some("playlist"));
+        assert_eq!(token(Target::Album("MPREb_a".into())), Some("album"));
+        assert_eq!(token(Target::Artist("UCa".into())), Some("artist card"));
+        assert_eq!(token(Target::Song(Track { id: "songcard001".into(), ..Default::default() })), Some("song"));
+        assert_eq!(token(Target::Playlist("PLown".into())), None);
+        assert_eq!(parsed.not_interested.len(), 4);
+        // The account's, so not in the Home kept on disk.
+        let kept: Shelf = serde_json::from_str(&serde_json::to_string(&parsed).unwrap()).unwrap();
+        assert!(kept.not_interested.is_empty());
+
+        // Quick picks' rows.
+        let mut r = row(QUICK_PICK);
+        r["menu"] = menu("row");
+        let id = list_item(&r).unwrap().id;
+        let picks = shelf(&carousel(json!([{"musicResponsiveListItemRenderer": r}])), true).unwrap();
+        assert_eq!(picks.not_interested.get(&format!("v:{id}")).map(String::as_str), Some("row"));
+
+        // The Speed dial's lockups, whose menu is a popup behind their ⋮.
+        let grid = json!({"contents": [{"lockupViewModel": {
+            "contentType": "LOCKUP_CONTENT_TYPE_SPEED_DIAL",
+            "metadata": {"lockupMetadataViewModel": {"title": {"content": "Mix"}, "menuButton": {"buttonViewModel": {"onTap": {"innertubeCommand": {
+                "openPopupAction": {"popup": {"menuPopupRenderer": {"items": not_interested_items("lockup")}}}}}}}}},
+            "rendererContext": {"commandContext": {"onTap": {"innertubeCommand": {"watchPlaylistEndpoint": {"playlistId": "RD1"}}}}}
+        }}]});
+        assert_eq!(grid_shelf(&grid, true).unwrap().not_interested.get("p:RD1").map(String::as_str), Some("lockup"));
+    }
+
     #[test]
     fn the_music_video_of_a_song_is_found_by_a_sure_match_only() {
         let song_of = song("Take On Me", &["a-ha"], 226);
@@ -6038,11 +6459,15 @@ mod tests {
     #[test]
     fn a_radio_is_its_songs_or_its_videos_when_it_has_only_those() {
         let t = |id: &str| Track { id: id.into(), title: id.into(), artists: Vec::new(), ..Default::default() };
-        let ids = |items: &[(Track, bool)]| radio_tracks(items).map(|t| t.id.clone()).collect::<Vec<_>>();
+        let ids = |items: &[(Track, bool)]| radio_tracks(items, false).map(|t| t.id.clone()).collect::<Vec<_>>();
         assert_eq!(ids(&[(t("a"), false), (t("v"), true), (t("b"), false)]), ["a", "b"]);
         // A music video's radio: music videos only, kept rather than nothing.
         assert_eq!(ids(&[(t("v1"), true), (t("v2"), true)]), ["v1", "v2"]);
         assert!(ids(&[]).is_empty());
+        // A chip's mix keeps its videos among the songs. All's is the song's radio, and an
+        // album's or a playlist's own isn't a chip's.
+        assert_eq!(radio_tracks(&[(t("a"), false), (t("v"), true)], true).count(), 2);
+        assert!(is_chip_mix("RDATiXvdQw4w9WgXcQ") && !is_chip_mix("RDAMVMdQw4w9WgXcQ") && !is_chip_mix("RDAMPLPL1"));
     }
 
     #[test]
@@ -6250,8 +6675,90 @@ mod podcast_tests {
         assert_eq!((t.id.as_str(), t.title.as_str(), t.duration), ("gjhnOKvSeXA", "The Good Show", Some(3780)));
         assert_eq!(t.artists, [Link { name: "Radiolab".into(), id: Some("MPSPPL1".into()) }]);
         assert_eq!(t.thumbs.len(), 1);
+        assert!(is_episode(&t));
+        assert!(!is_episode(&Track { artists: vec![Link { name: "New Order".into(), id: Some("UC1".into()) }], ..t.clone() }));
         // Nothing to play: not an episode.
         assert!(episode(&json!({"title": {"runs": [{"text": "x"}]}})).is_none());
+    }
+
+    /// A show's own page names it in the header only, and its rows have no `secondTitle`.
+    #[test]
+    fn a_shows_own_page_names_it_on_every_episode() {
+        let row = |id: &str| json!({"musicMultiRowListItemRenderer": {
+            "title": {"runs": [{"text": "The Good Show"}]},
+            "subtitle": {"runs": [{"text": "2d ago"}]},
+            "onTap": {"watchEndpoint": {"videoId": id}},
+            "playbackProgress": {"musicPlaybackProgressRenderer": {"durationText": {"runs": [{"text": "49 min"}]}}},
+        }});
+        let page = json!({"contents": {"twoColumnBrowseResultsRenderer": {
+            "tabs": [{"tabRenderer": {"content": {"sectionListRenderer": {"contents": [{"musicResponsiveHeaderRenderer": {
+                "title": {"runs": [{"text": "Radiolab"}]},
+                "straplineTextOne": {"runs": [{"text": "WNYC Studios", "navigationEndpoint": {"browseEndpoint": {"browseId": "UC1"}}}]},
+            }}]}}}}],
+            "secondaryContents": {"sectionListRenderer": {"contents": [{"musicShelfRenderer": {
+                "contents": [row("aaaaaaaaaaa"), row("bbbbbbbbbbb")],
+                "continuations": [{"nextContinuationData": {"continuation": "NEXT"}}],
+            }}]}},
+        }}});
+        let radiolab = Link { name: "Radiolab".into(), id: Some("MPSPPL1".into()) };
+        let (c, token, _) = parse_playlist(&page, "MPSPPL1").unwrap();
+        assert_eq!((c.tracks.len(), token.as_deref()), (2, Some("NEXT")));
+        assert!(c.tracks.iter().all(|t| t.artists == [radiolab.clone()] && is_episode(t)));
+        assert_eq!(c.artists[0].name, "WNYC Studios", "the page is still by its channel");
+        // The later pages have no header: the show comes from the first one.
+        let shelf = json!({"continuationContents": {"musicShelfContinuation": {"contents": [row("ccccccccccc")]}}});
+        let items = json!({"onResponseReceivedActions": [{"appendContinuationItemsAction": {"continuationItems": [row("ccccccccccc")]}}]});
+        for more in [shelf, items] {
+            let (tracks, ..) = playlist_continuation(&more, c.show().as_ref()).unwrap();
+            assert_eq!(tracks.iter().map(|t| t.artists.clone()).collect::<Vec<_>>(), [[radiolab.clone()]]);
+            assert!(is_episode(&tracks[0]));
+        }
+        // An ordinary playlist isn't who its rows are by.
+        let (c, ..) = parse_playlist(&page, "PL1").unwrap();
+        assert_eq!((c.show(), c.tracks.len()), (None, 2));
+        assert!(c.tracks.iter().all(|t| t.artists.is_empty()));
+    }
+
+    #[test]
+    fn an_episode_in_a_playlist_is_by_its_show() {
+        let col = |runs: Value| json!({"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": runs}}});
+        let dated = json!([{"text": "2d ago"}, {"text": " • "}, show_run("Radiolab", "MPSPPL1")]);
+        for by in [json!([show_run("Radiolab", "MPSPPL1")]), dated] {
+            let r = json!({
+                "playlistItemData": {"videoId": "xjZ31IKfu4Q"},
+                "flexColumns": [col(json!([{"text": "The Buried Bodies Case"}])), col(by), col(json!([{"text": "Dec 19, 2026"}]))],
+            });
+            let t = list_item(&r).unwrap();
+            assert_eq!(t.artists, [Link { name: "Radiolab".into(), id: Some("MPSPPL1".into()) }]);
+            assert!(is_episode(&t));
+            assert_eq!((t.album, t.plays), (None, None));
+        }
+    }
+
+    #[test]
+    fn an_episodes_card_names_its_show() {
+        let radiolab = [Link { name: "Radiolab".into(), id: Some("MPSPPL1".into()) }];
+        let watch = json!({"watchEndpoint": {"videoId": "xjZ31IKfu4Q"}});
+        let title = json!({"runs": [{"text": "The Buried Bodies Case"}]});
+        let sub = json!({"runs": [{"text": "Episode"}, {"text": " • "}, show_run("Radiolab", "MPSPPL1")]});
+        let card = two_row(&json!({"title": title, "subtitle": sub, "navigationEndpoint": watch})).unwrap();
+        let top = top_card(&json!({"title": title, "subtitle": sub, "onTap": watch})).unwrap();
+        for c in [card, top] {
+            assert_eq!(c.links, radiolab);
+            assert!(matches!(c.target, Target::Song(t) if t.artists == radiolab && is_episode(&t)));
+        }
+    }
+
+    #[test]
+    fn an_episode_in_the_queue_keeps_its_show() {
+        let r = json!({
+            "videoId": "kTLtj4DGwug",
+            "title": {"runs": [{"text": "The Almost Perfect Match"}]},
+            "longBylineText": {"runs": [show_run("Radiolab", "MPSPPL1"), {"text": " • "}, {"text": "2025"}]},
+        });
+        let t = panel_item(&r).unwrap();
+        assert_eq!(t.artists, [Link { name: "Radiolab".into(), id: Some("MPSPPL1".into()) }]);
+        assert!(is_episode(&t));
     }
 
     #[test]
@@ -6325,6 +6832,8 @@ mod podcast_tests {
         println!("show {:?} by {:?}: {} episodes, first {:?} {:?} s", show.title, show.subtitle, show.tracks.len(), show.tracks[0].title, show.tracks[0].duration);
         assert!(show.tracks.len() > 20, "the show's second page didn't load");
         assert!(show.tracks.iter().all(|t| t.duration.is_some()));
+        println!("its last episode is by {:?}", show.tracks.last().map(|t| &t.artists));
+        assert!(show.tracks.iter().all(is_episode), "an episode on the show's page doesn't name it");
         set_podcasts(false);
         assert!(home(&api, None, false, false).await.unwrap().chips.iter().all(|c| c.title != "Podcasts"));
     }
@@ -6596,5 +7105,104 @@ mod podcast_tests {
         assert!(matches!(&mixed_hidden.shelves[0].kind, ShelfKind::Cards(c) if c.len() == 1 && c[0].title == "Album Song"));
         let mixed_shown = super::parse_home_with(&mixed, true);
         assert!(matches!(&mixed_shown.shelves[0].kind, ShelfKind::Cards(c) if c.len() == 2));
+    }
+
+    #[test]
+    fn history_pages_read_tracks_and_continuation() {
+        let row = |id: &str| {
+            json!({
+                "musicResponsiveListItemRenderer": {
+                    "playlistItemData": {"videoId": id},
+                    "flexColumns": [
+                        {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": format!("Song {id}")}]}}},
+                        {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Artist"}]}}}
+                    ]
+                }
+            })
+        };
+
+        let first = json!({
+            "contents": {
+                "singleColumnBrowseResultsRenderer": {
+                    "tabs": [{
+                        "tabRenderer": {
+                            "content": {
+                                "sectionListRenderer": {
+                                    "contents": [
+                                        {"musicShelfRenderer": {"contents": [row("aaaaaaaaaaa"), row("bbbbbbbbbbb")]}},
+                                        {"musicShelfRenderer": {"contents": [row("aaaaaaaaaaa"), row("ccccccccccc")]}}
+                                    ],
+                                    "continuations": [{"nextContinuationData": {"continuation": "HIST_P2"}}]
+                                }
+                            }
+                        }
+                    }]
+                }
+            }
+        });
+        let page1 = super::parse_history_page(&first);
+        let ids1: Vec<&str> = page1.tracks.iter().map(|t| t.id.as_str()).collect();
+        assert_eq!(ids1, ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]);
+        assert_eq!(page1.continuation.as_deref(), Some("HIST_P2"));
+
+        let sec_cont = json!({
+            "continuationContents": {
+                "sectionListContinuation": {
+                    "contents": [
+                        {"musicShelfRenderer": {"contents": [row("ddddddddddd")]}},
+                        {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "HIST_P3"}}}}
+                    ]
+                }
+            }
+        });
+        let page2 = super::parse_history_page(&sec_cont);
+        assert_eq!(page2.tracks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["ddddddddddd"]);
+        assert_eq!(page2.continuation.as_deref(), Some("HIST_P3"));
+
+        let shelf_cont = json!({
+            "continuationContents": {
+                "musicShelfContinuation": {
+                    "contents": [row("eeeeeeeeeee")],
+                    "continuations": [{"nextContinuationData": {"continuation": "HIST_P4"}}]
+                }
+            }
+        });
+        let page3 = super::parse_history_page(&shelf_cont);
+        assert_eq!(page3.tracks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["eeeeeeeeeee"]);
+        assert_eq!(page3.continuation.as_deref(), Some("HIST_P4"));
+
+        let appended = json!({
+            "onResponseReceivedActions": [{
+                "appendContinuationItemsAction": {
+                    "continuationItems": [
+                        {"musicShelfRenderer": {"contents": [row("fffffffffff")]}},
+                        {"continuationItemRenderer": {"continuationEndpoint": {"continuationCommand": {"token": "HIST_P5"}}}}
+                    ]
+                }
+            }]
+        });
+        let page4 = super::parse_history_page(&appended);
+        assert_eq!(page4.tracks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["fffffffffff"]);
+        assert_eq!(page4.continuation.as_deref(), Some("HIST_P5"));
+
+        let last = json!({
+            "continuationContents": {
+                "sectionListContinuation": {
+                    "contents": [{"musicShelfRenderer": {"contents": [row("ggggggggggg")]}}]
+                }
+            }
+        });
+        let page5 = super::parse_history_page(&last);
+        assert_eq!(page5.tracks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["ggggggggggg"]);
+        assert_eq!(page5.continuation, None);
+
+        // A group with a token of its own doesn't hide the songs of those after it, and the
+        // list's token is the one that goes on.
+        let mut groups = first.clone();
+        let list = &mut groups["contents"]["singleColumnBrowseResultsRenderer"]["tabs"][0]["tabRenderer"]["content"]["sectionListRenderer"];
+        list["contents"][0]["musicShelfRenderer"]["continuations"] = json!([{"nextContinuationData": {"continuation": "TODAY_P2"}}]);
+        let page = super::parse_history_page(&groups);
+        assert_eq!(page.tracks.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"]);
+        assert_eq!(page.continuation.as_deref(), Some("HIST_P2"));
     }
 }

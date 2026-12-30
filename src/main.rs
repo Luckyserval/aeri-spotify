@@ -11,8 +11,11 @@ mod dash;
 mod hls;
 mod proxy;
 mod quality;
+mod raster;
+mod recap;
 mod renderer;
 mod rtss;
+mod aerilink;
 mod airplay;
 mod chromecast;
 mod classic;
@@ -25,9 +28,11 @@ mod bidi;
 mod audio_cache;
 mod cache;
 mod canvas;
+mod covers;
 mod deeplink;
 mod destination;
 mod discord;
+mod dns;
 mod elsewhere;
 #[cfg(target_os = "macos")]
 mod dock_icon;
@@ -35,7 +40,9 @@ mod downloads;
 mod hotkeys;
 mod images;
 mod jam;
+mod japanese;
 mod innertube;
+mod h264;
 mod jsc;
 mod heatmap;
 mod history;
@@ -85,6 +92,7 @@ mod tv;
 mod ui;
 mod update;
 mod video;
+mod waveform;
 mod webmusic;
 mod ytdlp;
 mod ytm;
@@ -164,10 +172,17 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     init_logging();
+    // A folder the user chose is theirs to share.
+    #[cfg(unix)]
+    if std::env::var_os("YTM_DATA_DIR").is_none() && update::portable_dir().is_none() {
+        keep_private(&data_dir());
+    }
     settle_window_system();
     trim_heap_periodically();
+    trim::watch();
     update::clean_portable();
     stream::init_dev_hooks();
+    dns::init(&data_dir());
     proxy::init(&data_dir());
     // The user's own audio sources, read from the credential store: off this thread, so
     // the window doesn't wait for it. A song started before they're read plays from YouTube.
@@ -332,6 +347,10 @@ fn main() -> eframe::Result {
                 // eframe sets only the small icon; the taskbar button wants the big one.
                 appicon::set_window_icon(appicon::get(appicon::load(backend.data_dir())));
             }
+            #[cfg(target_os = "linux")]
+            if let Some(window) = cc.winit_window().map(Arc::downgrade) {
+                fullscreen::set_linux_shape(move |rect| window.upgrade().is_some_and(|w| w.set_input_region(rect).is_ok()));
+            }
             #[cfg(target_os = "macos")]
             if let Ok(h) = raw_window_handle::HasWindowHandle::window_handle(cc)
                 && let raw_window_handle::RawWindowHandle::AppKit(h) = h.as_raw()
@@ -492,6 +511,44 @@ fn keep_last_log(dir: &std::path::Path) {
     let _ = std::fs::remove_file(dir.join("ytm-rs.prev.log"));
 }
 
+/// Writes what it's given to `to` without what's the user's own: the log is attached to bug
+/// reports, which anyone can read. The home folder, often named for its owner, is `~`, and the
+/// addresses in network errors, which have the title a lyrics search was for, are left out.
+struct Private<W> {
+    to: W,
+    home: String,
+}
+
+impl<W: std::io::Write> std::io::Write for Private<W> {
+    /// The logger hands over a whole line at a time.
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        let mut line = ui::without_urls(String::from_utf8_lossy(buf).into_owned());
+        // As it is, as `{:?}` writes it, and as a file's address has it. (`/` is no one's.)
+        if self.home.len() > 1 {
+            for home in [self.home.replace('\\', "\\\\"), self.home.replace('\\', "/"), self.home.clone()] {
+                line = line.replace(&home, "~");
+            }
+        }
+        self.to.write_all(line.as_bytes())?;
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.to.flush()
+    }
+}
+
+/// Only the user gets into `dir`, the app's own data folder: the listening history, the
+/// settings and the log are in it, and a home folder may be open to the computer's others.
+#[cfg(unix)]
+fn keep_private(dir: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let set = std::fs::create_dir_all(dir).and_then(|()| std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)));
+    if let Err(e) = set {
+        log::warn!("couldn't keep {} from other users: {e}", dir.display());
+    }
+}
+
 /// Log to stderr in debug builds; release builds have no console, so log to a file
 /// next to the settings (overwritten each launch).
 fn init_logging() {
@@ -510,7 +567,8 @@ fn init_logging() {
             keep_last_log(&data_dir());
         }
         if let Ok(file) = std::fs::File::create(&path) {
-            builder.target(env_logger::Target::Pipe(Box::new(file)));
+            let home = directories::BaseDirs::new().map(|d| d.home_dir().to_string_lossy().into_owned());
+            builder.target(env_logger::Target::Pipe(Box::new(Private { to: file, home: home.unwrap_or_default() })));
         }
     }
     builder.init();
@@ -608,8 +666,7 @@ fn trim_heap_periodically() {
         .name("heap-trim".into())
         .spawn(|| loop {
             std::thread::sleep(std::time::Duration::from_secs(180));
-            // SAFETY: takes no pointers; glibc locks each heap while it trims it.
-            unsafe { libc::malloc_trim(0) };
+            trim::heap();
         })
         .ok();
 }
@@ -692,8 +749,41 @@ pub fn data_dir() -> std::path::PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{keep_last_log, saved_on, should_show_startup_dialog, startup_error_description, use_x11};
+    use super::{Private, keep_last_log, saved_on, should_show_startup_dialog, startup_error_description, use_x11};
     use std::path::Path;
+
+    #[test]
+    fn the_log_leaves_out_the_users_home_and_searches() {
+        use std::io::Write;
+        let logged = |home: &str, line: &str| {
+            let mut log = Private { to: Vec::new(), home: home.into() };
+            log.write_all(line.as_bytes()).unwrap();
+            String::from_utf8(log.to).unwrap()
+        };
+        let home = r"C:\Users\Zoë";
+        assert_eq!(logged(home, "saved C:\\Users\\Zoë\\Music\\a.opus, Zoë\n"), "saved ~\\Music\\a.opus, Zoë\n");
+        assert_eq!(logged(home, &format!("{:?}", Path::new(r"C:\Users\Zoë\a"))), r#""~\\a""#);
+        assert_eq!(logged(home, "file:///C:/Users/Zoë/a"), "file:///~/a");
+        assert_eq!(logged("/home/zoe", "open /home/zoe/.local/share: denied"), "open ~/.local/share: denied");
+        assert_eq!(logged("/home/zoe", "lrclib: timed out for url (https://a.example/s?track_name=Song)\n"), "lrclib: timed out\n");
+        assert_eq!(logged("/", "a/b"), "a/b");
+        assert_eq!(logged("", "a/b"), "a/b");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_data_folder_is_the_users_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("ytm-rs-test-private-{}", std::process::id()));
+        let mode = || std::fs::metadata(&dir).unwrap().permissions().mode() & 0o777;
+        // New, and one that was open to others before.
+        super::keep_private(&dir);
+        assert_eq!(mode(), 0o700);
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        super::keep_private(&dir);
+        assert_eq!(mode(), 0o700);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn an_x11_window_on_wayland_only_when_wanted() {

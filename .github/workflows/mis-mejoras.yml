@@ -42,7 +42,7 @@ jobs:
           gh workflow enable mis-mejoras.yml --repo "$GITHUB_REPOSITORY"
           git config user.name "$GITHUB_REPOSITORY_OWNER"
           git config user.email "$GITHUB_REPOSITORY_OWNER_ID+$GITHUB_REPOSITORY_OWNER@users.noreply.github.com"
-          original=$(gh api "repos/grapedjuice/ytm-rs/releases?per_page=100" --jq '[.[]|select((.prerelease or .draft|not) and (.tag_name|test("^v[0-9]+[.][0-9]+[.][0-9]+$")))|.tag_name][]' | sort -V | tail -n1)
+          original=$(gh api "repos/grapedjuice/aeri/releases?per_page=100" --jq '[.[]|select((.prerelease or .draft|not) and (.tag_name|test("^v[0-9]+[.][0-9]+[.][0-9]+$")))|.tag_name][]' | sort -V | tail -n1)
           [[ $original =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "Versión inesperada: $original"; exit 1; }
           actual=$(tr -d '[:space:]' < .github/version-original)
           if [ "$original" != "$actual" ]; then
@@ -151,5 +151,5 @@ jobs:
           git push origin "$SHA:refs/heads/mis-mejoras"
           gh release create "v$VERSION" dist/*.zip \
             --repo "$GITHUB_REPOSITORY" --target "$SHA" --latest --title "Aeri con Spotify $VERSION" \
-            --notes "Aeri [$ORIGINAL](https://github.com/grapedjuice/ytm-rs/releases/tag/$ORIGINAL) con Spotify, Enriquecer, mini reproductor clásico y MilkDrop. Fork no oficial, para Windows de 64 bits."
+            --notes "Aeri [$ORIGINAL](https://github.com/grapedjuice/aeri/releases/tag/$ORIGINAL) con Spotify, Enriquecer, mini reproductor clásico y MilkDrop. Fork no oficial, para Windows de 64 bits."
           git push origin --delete candidata

@@ -214,7 +214,8 @@ impl Client {
         }
     }
 
-    pub async fn explore(&self) -> Result<Explore> {
+    /// `asked`: the charts' country, which it has none of, but the answer is told by.
+    pub async fn explore(&self, asked: Option<String>) -> Result<Explore> {
         let v = self
             .query("browseAll", json!({
                 "pagePagination": { "offset": 0, "limit": 10 },
@@ -222,7 +223,7 @@ impl Client {
                 "browseEndUserIntegration": "INTEGRATION_WEB_PLAYER",
             }))
             .await?;
-        Ok(Explore { new_albums: Vec::new(), new_all: Vec::new(), charts: Vec::new(), top: Vec::new(), moods: moods(&v["browseStart"]) })
+        Ok(Explore { new_albums: Vec::new(), new_all: Vec::new(), charts: Vec::new(), top: Vec::new(), countries: Vec::new(), asked, moods: moods(&v["browseStart"]) })
     }
 
     pub async fn mood(&self, uri: &str) -> Result<MoodPage> {
@@ -726,7 +727,7 @@ fn shelves(sections: &Value, named: &HashMap<String, Card>, greeting: &Value) ->
         let title = text(&s["data"]["title"]).or_else(|| text(greeting).filter(|_| shelves.is_empty())).unwrap_or_default();
         let songs: Vec<Track> = cards.iter().filter_map(|c| if let Target::Song(t) = &c.target { Some(t.clone()) } else { None }).collect();
         let kind = if songs.len() == cards.len() && songs.len() >= 4 { ShelfKind::Songs { tracks: songs, rows: 4, episodes: false } } else { ShelfKind::Cards(cards) };
-        shelves.push(Shelf { title, strapline: None, strap_thumb: None, own: false, speed_dial: false, kind });
+        shelves.push(Shelf { title, strapline: None, strap_thumb: None, own: false, speed_dial: false, more: None, not_interested: Default::default(), kind });
     }
     shelves
 }

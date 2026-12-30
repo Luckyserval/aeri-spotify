@@ -1,4 +1,4 @@
-//! Settings › App icon: alternative icons for the window, the tray and the Start menu,
+//! Settings › Appearance › App icon: alternative icons for the window, the tray and the Start menu,
 //! desktop and pinned taskbar shortcuts that launch this exe. The exe's own embedded
 //! icon (Explorer's file view) stays the classic one. On Linux, the app's menu entry
 //! (its .desktop file), where the desktop takes the icon from. On macOS, the `.app`
@@ -45,6 +45,9 @@ pub static ALL: &[Variant] = &[
 
 /// Where the website serves the icons' badges (`site/badge`).
 const BADGE_BASE: &str = "https://aerimusic.app/badge/";
+/// Discord keeps its copy of a picture by address: raise this whenever a file in
+/// `site/badge` changes.
+const BADGE_VERSION: u32 = 2;
 
 pub fn get(id: &str) -> &'static Variant {
     ALL.iter().find(|v| v.id == id).unwrap_or(&ALL[0])
@@ -56,12 +59,12 @@ impl Variant {
     }
 
     pub fn badge_url(&self) -> String {
-        format!("{BADGE_BASE}{}.png", self.id)
+        format!("{BADGE_BASE}{}.png?v={BADGE_VERSION}", self.id)
     }
 
     /// The icon whose badge is at `url`.
     pub fn by_badge_url(url: &str) -> Option<&'static Self> {
-        ALL.iter().find(|v| url.strip_prefix(BADGE_BASE).and_then(|f| f.strip_suffix(".png")) == Some(v.id))
+        ALL.iter().find(|v| v.badge_url() == url)
     }
 
     /// The smallest entry at least `size` px wide (else the largest), as it is in the ICO:

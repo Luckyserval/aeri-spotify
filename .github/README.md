@@ -1,6 +1,6 @@
 # Aeri con Spotify
 
-Fork **no oficial** de [Aeri (ytm-rs)](https://github.com/grapedjuice/ytm-rs) para Windows de 64 bits. No tiene relación con los autores del original, con Spotify ni con YouTube.
+Fork **no oficial** de [Aeri (ytm-rs)](https://github.com/grapedjuice/aeri) para Windows de 64 bits. No tiene relación con los autores del original, con Spotify ni con YouTube.
 
 ## Qué añade
 
