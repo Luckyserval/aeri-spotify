@@ -73,3 +73,6 @@ ponies-opacity = Opacity
 ponies-shown = Show them
 ponies-bottom = Only along the bottom edge
 ponies-over-now-playing = Over Now playing too
+discord-show-spotify = Show Spotify's songs
+discord-show-spotify-desc = Discord already shows them if your Spotify account is linked to it: turned on, they show twice.
+discord-preview-spotify = Spotify's songs aren't sent to Discord. Turn on Show Spotify's songs to send them.

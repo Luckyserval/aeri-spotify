@@ -71,3 +71,6 @@ ponies-opacity = Opacidad
 ponies-shown = Mostrarlos
 ponies-bottom = Solo por el borde de abajo
 ponies-over-now-playing = También sobre «Ahora suena»
+discord-show-spotify = Mostrar las canciones de Spotify
+discord-show-spotify-desc = Discord ya las muestra si tienes vinculada tu cuenta de Spotify: al activarlo, salen dos veces.
+discord-preview-spotify = Las canciones de Spotify no se envían a Discord. Activa «Mostrar las canciones de Spotify» para enviarlas.

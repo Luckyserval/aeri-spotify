@@ -1019,9 +1019,11 @@ impl App {
             }
             Resp::LoggedIn(v) => self.on_logged_in(v),
             Resp::Spotify(connected) => {
+                let opening = std::mem::take(&mut self.spotify_opening);
                 // Put back on YouTube meanwhile, it stays there.
                 if std::mem::take(&mut self.spotify_connecting) {
                     match connected {
+                        Ok(()) if opening => self.opened_on_spotify(),
                         Ok(()) => self.switch_service(true),
                         Err(e) => self.toast(e),
                     }
@@ -1350,11 +1352,35 @@ impl App {
             self.toast(crate::tr!("spotify-connecting"));
             self.backend.request(Req::Spotify);
         } else if !on {
-            self.spotify_connecting = false;
+            (self.spotify_connecting, self.spotify_opening) = (false, false);
             if crate::spotify_web::active() {
                 self.switch_service(false);
             }
         }
+    }
+
+    /// Aeri opens on Spotify, once it's been signed in to. YouTube Music shows until it's
+    /// connected, and stays if it can't be.
+    pub(super) fn open_on_spotify(&mut self) {
+        if std::env::var_os("YTM_BACKGROUND").is_none() && crate::spotify::signed_in(self.backend.data_dir()) {
+            (self.spotify_connecting, self.spotify_opening) = (true, true);
+            self.backend.request(Req::Spotify);
+        }
+    }
+
+    /// Connected at launch: Spotify's shown where the listener is, without a word, and the
+    /// queue picked up from last time still knows what it was started from.
+    fn opened_on_spotify(&mut self) {
+        let (source, list) = (self.queue_source.take(), self.queue_list.take());
+        self.backend.show_spotify(true);
+        self.explore = None;
+        self.mood = None;
+        self.search = None;
+        if !matches!(self.page, Page::Home | Page::Library(_)) {
+            self.go(Page::Home);
+        }
+        self.on_account(true);
+        (self.queue_source, self.queue_list) = (source, list);
     }
 
     /// Everything of the account's reloads as after signing in, as the other service's.

@@ -765,6 +765,8 @@ pub struct App {
     switching_to: Option<String>,
     /// The YouTube | Spotify switch was put on Spotify, which is still connecting.
     spotify_connecting: bool,
+    /// It's the launch that put it there, not the listener.
+    spotify_opening: bool,
     /// Setting up Spotify's own player.
     soloist: soloist::Setup,
     /// Choosing who walks in the mini player.
@@ -1564,6 +1566,7 @@ impl App {
             channels_asked: None,
             switching_to: None,
             spotify_connecting: false,
+            spotify_opening: false,
             soloist: Default::default(),
             ponies: Default::default(),
             pony_options: ponies::Options::load(get("ponies")),
@@ -2005,6 +2008,7 @@ impl App {
             m.set_enabled(app.media_controls);
             m.sync_modes(app.queue.shuffled(), app.queue.repeat);
         }
+        app.open_on_spotify();
         app
     }
 
@@ -3454,7 +3458,7 @@ impl App {
             avatar: self.account_avatar.clone(),
             playlists: self.library.as_ref().map(|l| l.playlists.clone()).or_else(|| self.sidebar_cache.clone()).unwrap_or_default(),
         });
-        // Not Spotify's: the next launch starts on YouTube Music.
+        // Not Spotify's: it's YouTube Music's side of the next launch.
         if !crate::spotify_web::active() {
             storage.set_string("account_cache", cache.and_then(|c| serde_json::to_string(&c).ok()).unwrap_or_default());
         }

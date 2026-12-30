@@ -153,6 +153,9 @@ impl Page {
 #[serde(default)]
 pub struct Prefs {
     pub when_paused: bool,
+    /// Spotify's songs too. Discord shows them by itself for a linked Spotify account, and
+    /// they'd be there twice.
+    pub spotify: bool,
     pub hide_details: bool,
     /// Replaces [`APP_NAME`]; empty keeps it.
     pub app_name: String,
@@ -173,6 +176,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             when_paused: false,
+            spotify: false,
             hide_details: false,
             app_name: String::new(),
             status: Status::Line1,
@@ -217,7 +221,12 @@ fn spotify_url(id: &str) -> Option<String> {
 }
 
 impl Presence {
-    fn spotify(&self) -> bool {
+    /// Whether Discord gets it at all.
+    pub fn sent(&self, prefs: &Prefs) -> bool {
+        (!self.paused || prefs.when_paused) && (!self.spotify() || prefs.spotify)
+    }
+
+    pub fn spotify(&self) -> bool {
         crate::spotify::is(&self.video_id)
     }
 
@@ -550,6 +559,16 @@ mod tests {
         // The listener's own name still wins, and YouTube's songs keep theirs.
         assert_eq!(Card::new(&p, &Prefs { app_name: "Radio".into(), ..prefs.clone() }).name(), "Radio");
         assert_eq!(Card::new(&song(), &prefs).name(), APP_NAME);
+    }
+
+    #[test]
+    fn spotifys_songs_are_left_to_discord_unless_asked_for() {
+        let spotify = Presence { video_id: "spotify:track:777zXDJpBufzttU4AJ2dGO".into(), ..song() };
+        // Settings saved before the switch existed too.
+        let saved: Prefs = serde_json::from_str(r#"{"when_paused":false}"#).unwrap();
+        assert!(!spotify.sent(&saved) && song().sent(&saved));
+        assert!(spotify.sent(&Prefs { spotify: true, ..saved.clone() }));
+        assert!(!Presence { paused: true, ..song() }.sent(&saved));
     }
 
     const SONG_URL: &str = "https://music.youtube.com/watch?v=v1";

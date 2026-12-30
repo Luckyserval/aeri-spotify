@@ -37,6 +37,11 @@ pub fn id_of(track: &str) -> String {
 
 static SESSION: tokio::sync::Mutex<Option<Session>> = tokio::sync::Mutex::const_new(None);
 
+/// Whether there's a saved sign-in, so connecting needn't ask for one in the browser.
+pub fn signed_in(data_dir: &Path) -> bool {
+    crate::vault::get(VAULT, data_dir).is_some()
+}
+
 /// The connection to Spotify: the one there is, a new one with the saved sign-in, or after
 /// signing in in the browser.
 pub async fn session(data_dir: &Path) -> Result<Session> {

@@ -31,6 +31,10 @@ pub(super) fn settings(app: &mut App, ui: &mut Ui) {
                 toggle(ui, &mut prefs.when_paused, crate::tr!("discord-show-paused"));
             });
             divider(ui);
+            setting_row(ui, crate::tr!("discord-show-spotify"), Some(crate::tr!("discord-show-spotify-desc")), |ui| {
+                toggle(ui, &mut prefs.spotify, crate::tr!("discord-show-spotify"));
+            });
+            divider(ui);
             setting_row(ui, crate::tr!("discord-hide-details"), Some(crate::tr!("discord-hide-details-desc")), |ui| {
                 toggle(ui, &mut prefs.hide_details, crate::tr!("discord-hide-details"));
             });
@@ -323,6 +327,9 @@ fn notes(p: &Presence, card: &Card, prefs: &Prefs) -> Vec<&'static str> {
     let mut notes = Vec::new();
     if p.paused && !prefs.when_paused {
         notes.push(crate::tr!("discord-preview-paused"));
+    }
+    if p.spotify() && !prefs.spotify {
+        notes.push(crate::tr!("discord-preview-spotify"));
     }
     if !card.buttons.is_empty() {
         notes.push(crate::tr!("discord-preview-buttons"));
